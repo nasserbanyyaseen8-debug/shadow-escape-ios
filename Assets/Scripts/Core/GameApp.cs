@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using RootedEchoes.Art;
 using RootedEchoes.Rooms;
@@ -36,6 +37,7 @@ namespace RootedEchoes.Core
         private RectTransform creditsScreen;
         private RectTransform roomScreen;
         private RectTransform overlayScreen;
+        private bool roomBuilt;
 
         private MainMenuController mainMenu;
         private ChapterSelectController chapterSelect;
@@ -50,9 +52,9 @@ namespace RootedEchoes.Core
         private bool titleExitStarted;
         private float appStartTime;
 
-        // The animated splash stays, but the menu is guaranteed within 15 seconds.
+        // The animated splash stays, but the menu is guaranteed within 9 seconds.
         private const float MinSplashSeconds = 3.4f;
-        private const float MaxSplashSeconds = 14f;
+        private const float MaxSplashSeconds = 9f;
 
         private void Awake()
         {
@@ -69,11 +71,18 @@ namespace RootedEchoes.Core
             campaign = new CampaignManager();
             campaign.LoadLastPosition();
 
-            AudioController.Create(gameObject).ApplySettings(SaveManager.Profile.settings);
-            BuildCanvas();
-            BuildWorld();
-            BuildScreens();
-            WireEvents();
+            // A single failing subsystem must never leave the player staring at
+            // a green camera clear colour while music loops forever.
+            try { AudioController.Create(gameObject).ApplySettings(SaveManager.Profile.settings); }
+            catch (Exception e) { Debug.LogException(e); }
+            try { BuildCanvas(); }
+            catch (Exception e) { Debug.LogException(e); }
+            try { BuildWorld(); }
+            catch (Exception e) { Debug.LogException(e); }
+            try { BuildScreens(); }
+            catch (Exception e) { Debug.LogException(e); }
+            try { WireEvents(); }
+            catch (Exception e) { Debug.LogException(e); }
             ShowTitleScreen();
         }
 
@@ -116,7 +125,7 @@ namespace RootedEchoes.Core
             moteLayer.SetParent(fullBleed, false);
             UiFactory.Fill(moteLayer);
             particles = moteGo.AddComponent<AmbientParticles>();
-            particles.Init(moteLayer, campaign.ChapterIndex);
+            particles.Init(moteLayer, campaign != null ? campaign.ChapterIndex : 0);
         }
 
         private void BuildScreens()
@@ -138,8 +147,8 @@ namespace RootedEchoes.Core
             settings.Setup(settingsScreen);
             credits = creditsScreen.gameObject.AddComponent<CreditsController>();
             credits.Setup(creditsScreen);
-            room = roomScreen.gameObject.AddComponent<RoomController3D>();
-            room.Setup(roomScreen);
+            // RoomWorld3D is built lazily on first entry: heavy 3D materials
+            // can never delay the splash or trap the player on it.
             overlay = overlayScreen.gameObject.AddComponent<OverlayController>();
             overlay.Setup(overlayScreen);
         }
@@ -254,18 +263,15 @@ namespace RootedEchoes.Core
             settings.OnBack = () => Go(ShowMainImmediate);
             settings.OnLanguageChanged = () => Go(() =>
             {
-                mainMenu.Setup(mainScreen);
-                chapterSelect.Setup(chapterScreen);
-                credits.Setup(creditsScreen);
-                settings.Setup(settingsScreen);
-                overlay.Setup(overlayScreen);
+                if (mainMenu != null) mainMenu.Setup(mainScreen);
+                if (chapterSelect != null) chapterSelect.Setup(chapterScreen);
+                if (credits != null) credits.Setup(creditsScreen);
+                if (settings != null) settings.Setup(settingsScreen);
+                if (overlay != null) overlay.Setup(overlayScreen);
                 RefreshMenus();
                 ShowScreen(settingsScreen);
             });
             credits.OnBack = () => Go(ShowMainImmediate);
-
-            room.OnSolved = OnRoomSolved;
-            room.OnMenu = () => Go(ShowMainImmediate);
 
             overlay.OnResume = () => overlay.Hide();
             overlay.OnMenu = () => Go(ShowMainImmediate);
@@ -291,7 +297,14 @@ namespace RootedEchoes.Core
         private void ShowTitleScreen()
         {
             titleExitStarted = false;
-            parallax.SetMenuArtwork();
+            if (titleScreen == null)
+            {
+                titleExitStarted = true;
+                if (fader != null) fader.ShowImmediately();
+                ShowMainImmediate();
+                return;
+            }
+            if (parallax != null) parallax.SetMenuArtwork();
             AudioController.Instance?.SetMusicMenu();
             SetLoadingProgress(0f);
             ShowScreen(titleScreen);
@@ -342,6 +355,14 @@ namespace RootedEchoes.Core
         {
             if (titleExitStarted) return;
             titleExitStarted = true;
+
+            // Never rely on a fade coroutine for the escape hatch.
+            if (Time.unscaledTime - appStartTime >= MaxSplashSeconds)
+            {
+                if (fader != null) fader.ShowImmediately();
+                ShowMainImmediate();
+                return;
+            }
             Go(ShowMainImmediate);
         }
 
@@ -375,7 +396,7 @@ namespace RootedEchoes.Core
 
         private void ShowMainImmediate()
         {
-            parallax.SetMenuArtwork();
+            if (parallax != null) parallax.SetMenuArtwork();
             AudioController.Instance?.SetMusicMenu();
             SetVeilTint(Color.white, 0.14f);
             RefreshMenus();
@@ -402,9 +423,36 @@ namespace RootedEchoes.Core
             StartRoomImmediate(chapter, 0);
         }
 
+        /// <summary>Build the 3D world only when a room is actually entered.</summary>
+        private bool EnsureRoom()
+        {
+            if (roomBuilt && room != null) return true;
+            try
+            {
+                room = roomScreen.GetComponent<RoomController3D>();
+                if (room == null) room = roomScreen.gameObject.AddComponent<RoomController3D>();
+                room.Setup(roomScreen);
+                room.OnSolved = OnRoomSolved;
+                room.OnMenu = () => Go(ShowMainImmediate);
+                roomBuilt = true;
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                return false;
+            }
+        }
+
         private void StartRoomImmediate(int chapter, int roomIndex)
         {
             if (!SaveManager.IsChapterUnlocked(chapter)) return;
+            if (campaign == null) campaign = new CampaignManager();
+            if (!EnsureRoom())
+            {
+                ShowMainImmediate();
+                return;
+            }
 
             campaign.StartStage(chapter, roomIndex);
             SetPalette(chapter);
@@ -415,8 +463,8 @@ namespace RootedEchoes.Core
 
         private void SetPalette(int chapter)
         {
-            parallax.SetPalette(chapter);
-            particles.SetPalette(chapter);
+            if (parallax != null) parallax.SetPalette(chapter);
+            if (particles != null) particles.SetPalette(chapter);
             Color accent = GameConstants.ChapterPalettes[Mathf.Clamp(chapter, 0, GameConstants.ChapterCount - 1)];
             SetVeilTint(accent, 0.17f);
         }

@@ -25,6 +25,16 @@ namespace RootedEchoes.Core
             group.blocksRaycasts = true;
         }
 
+        /// <summary>Hard reset used by the splash failsafe if a fade ever stalls.</summary>
+        public void ShowImmediately()
+        {
+            StopAllCoroutines();
+            busy = false;
+            queuedTransition = null;
+            group.alpha = 0f;
+            group.blocksRaycasts = false;
+        }
+
         /// <summary>Queue the latest request if a fade is already running.</summary>
         public void Transition(Action midpoint)
         {
