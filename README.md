@@ -69,6 +69,21 @@ Both jobs build with `CODE_SIGNING_ALLOWED=NO`, zip `Payload/` into `RootedEchoe
 
 The native fallback mirrors the Unity game: full-screen SwiftUI UI, the same five chapters and six stages each, the same six puzzle mechanics, per-stage `UserDefaults` saves, Continue Journey, progressive hints, Settings, Credits, and the exact Nasser credits in both the app and `Info.plist`.
 
+## Signing the downloaded IPA locally
+
+No certificate, profile, or password is sent to GitHub. On a Mac, download `RootedEchoes-unsigned.ipa` and run:
+
+```bash
+chmod +x Scripts/sign-ipa.sh
+./Scripts/sign-ipa.sh \
+  Builds/RootedEchoes-unsigned.ipa \
+  "iPhone Distribution: Your Name or Team" \
+  /path/to/your.mobileprovision \
+  Builds/RootedEchoes-signed.ipa
+```
+
+You can also open the `.ipa` in Xcode Organizer (**Window → Organizer → Distribute App**) and sign with your own team. The bundle identifier is `com.nasser.shadowescape`.
+
 See `GIT_SETUP.md` for exact `git init`, push, secret, and workflow-run commands.
 
 ## Credits
