@@ -62,7 +62,7 @@ The build script also applies these values automatically before building: bundle
 
 Two workflows produce the same unsigned IPA artifact name, `RootedEchoes-unsigned-IPA`:
 
-1. `.github/workflows/build-ios-ipa.yml` — **primary Unity/C# build.** Builds the Unity project with `game-ci/unity-builder@v4`, forcing Personal activation with `GAME_CI_UNITY_LICENSING_METHOD=personal` and `UNITY_EMAIL` + `UNITY_PASSWORD`, then packages the Xcode output unsigned on `macos-latest`. This is the requested Unity deliverable.
+1. `.github/workflows/build-ios-ipa.yml` — **primary Unity/C# build.** Builds the Unity project with `game-ci/unity-builder@v6` / GameCI CLI `v0.1.77`, forcing Personal activation with `GAME_CI_UNITY_LICENSING_METHOD=personal` and `UNITY_EMAIL` + `UNITY_PASSWORD`, then packages the Xcode output unsigned on `macos-latest`. This is the requested Unity deliverable.
 2. `.github/workflows/build-native-ipa.yml` — backup SwiftUI build in `NativeiOS/RootedEchoes` on `macos-latest` using `xcodegen` and `CODE_SIGNING_ALLOWED=NO`. No secrets at all.
 
 Both jobs build with `CODE_SIGNING_ALLOWED=NO`, zip `Payload/` into `RootedEchoes-unsigned.ipa`, and upload it as artifact `RootedEchoes-unsigned-IPA`. No Apple certificate or provisioning profile is needed in CI. Sign the downloaded IPA locally with your own certificate when ready.

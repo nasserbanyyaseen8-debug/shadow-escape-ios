@@ -20,9 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      # Force GameCI's Personal activation path: it signs in with the Unity ID
-      # and activates a free Personal seat. Do not provide UNITY_LICENSE here,
-      # otherwise auto-detection treats the entitlement XML as a serial.
+      # Force GameCI's Personal activation path. v6's CLI signs in with the
+      # Unity ID and activates a free Personal seat directly. Do not provide
+      # UNITY_LICENSE here: the Hub entitlement XML is not a .ulf and the
+      # legacy v4 builder misreads it as a serial.
       GAME_CI_UNITY_LICENSING_METHOD: personal
       UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
       UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
@@ -39,8 +40,9 @@ jobs:
           df -h
 
       - name: Build Unity iOS Xcode project
-        uses: game-ci/unity-builder@v4
+        uses: game-ci/unity-builder@v6
         with:
+          cliVersion: v0.1.77
           unityVersion: ${{ env.UNITY_VERSION }}
           targetPlatform: iOS
           buildMethod: RootedEchoes.Editor.BuildScript.PerformIOSBuild
