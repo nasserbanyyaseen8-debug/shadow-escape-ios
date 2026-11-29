@@ -52,6 +52,12 @@ namespace RootedEchoes.Editor
                 throw new Exception("Unity iOS build failed: " + report.summary.result +
                                     " (" + report.summary.totalErrors + " errors)");
 
+            // GameCI CLI v0.1.77 validates Unity builds by looking for this
+            // exact success marker in the batchmode output. Unity itself only
+            // prints "Build succeeded" (without the exclamation mark), so emit
+            // it here after confirming the BuildReport result to avoid a false
+            // validation failure on an otherwise successful Xcode export.
+            Debug.Log("Build succeeded!");
             Debug.Log("Rooted Echoes Xcode project ready at: " + fullBuildPath);
         }
 
