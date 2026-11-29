@@ -56,7 +56,9 @@ namespace RootedEchoes.Art
                 }
             }
 
-            return Finish(tex, pixels, id);
+            // A real border lets uGUI render these panels as Sliced without
+            // destroying the rounded corners when they are stretched wide.
+            return Finish(tex, pixels, id, new Vector4(radius, radius, radius, radius));
         }
 
         public static Sprite Circle(string key, Color color, int size = 96, float ringWidth = 0f)
@@ -178,11 +180,12 @@ namespace RootedEchoes.Art
             return tex;
         }
 
-        private static Sprite Finish(Texture2D tex, Color32[] pixels, string id)
+        private static Sprite Finish(Texture2D tex, Color32[] pixels, string id, Vector4 border = default)
         {
             tex.SetPixels32(pixels);
             tex.Apply(false, false);
-            Sprite sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+            Sprite sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
+                new Vector2(0.5f, 0.5f), 100f, 0u, SpriteMeshType.FullRect, border);
             sprite.name = id;
             Cache[id] = sprite;
             return sprite;

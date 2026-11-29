@@ -49,6 +49,7 @@ namespace RootedEchoes.Core
         private Image loadingFill;
         private Text loadingText;
         private bool titleExitStarted;
+        private float appStartTime;
 
         // The splash stays visible briefly, but the main menu is guaranteed
         // within 15 seconds even if a warm-up step misbehaves.
@@ -64,6 +65,7 @@ namespace RootedEchoes.Core
             }
 
             Instance = this;
+            appStartTime = Time.unscaledTime;
             Application.targetFrameRate = 60;
             SaveManager.Load();
             campaign = new CampaignManager();
@@ -170,31 +172,54 @@ namespace RootedEchoes.Core
 
         private void BuildTitle()
         {
-            UiFactory.CreateImage(titleScreen, "SplashVeil", new Color(0.01f, 0.02f, 0.025f, 0.12f));
+            // Darken the moving artwork enough that the indicator is readable,
+            // while keeping the animated splash visible behind it.
+            Image veil = UiFactory.CreateImage(titleScreen, "SplashVeil",
+                new Color(0.015f, 0.03f, 0.035f, 0.52f));
+            veil.raycastTarget = false;
 
-            RectTransform area = UiFactory.Centered(titleScreen, "TitleArea", new Vector2(1240f, 430f), new Vector2(0f, 110f));
-            Text title = UiFactory.CreateText(area, "Title", "ROOTED ECHOES", 78, GameConstants.Paper,
+            RectTransform area = UiFactory.Centered(titleScreen, "TitleArea",
+                new Vector2(1240f, 460f), new Vector2(0f, 255f));
+            Text title = UiFactory.CreateText(area, "Title", "ROOTED ECHOES", 76, GameConstants.Paper,
                 TextAnchor.MiddleCenter, FontStyle.Bold);
-            title.rectTransform.anchorMin = new Vector2(0f, 0.58f);
+            title.rectTransform.anchorMin = new Vector2(0f, 0.64f);
             title.rectTransform.anchorMax = new Vector2(1f, 1f);
             title.rectTransform.offsetMin = title.rectTransform.offsetMax = Vector2.zero;
 
-            Text subtitle = UiFactory.CreateText(area, "Subtitle", "a quiet puzzle dream", 36, GameConstants.Gold);
-            subtitle.rectTransform.anchorMin = new Vector2(0f, 0.40f);
-            subtitle.rectTransform.anchorMax = new Vector2(1f, 0.58f);
+            Text arabic = UiFactory.CreateText(area, "ArabicTitle", "جذور صامتة", 46, GameConstants.Gold);
+            arabic.rectTransform.anchorMin = new Vector2(0f, 0.44f);
+            arabic.rectTransform.anchorMax = new Vector2(1f, 0.64f);
+            arabic.rectTransform.offsetMin = arabic.rectTransform.offsetMax = Vector2.zero;
+
+            Text subtitle = UiFactory.CreateText(area, "Subtitle", "a quiet puzzle dream", 32, GameConstants.Paper);
+            subtitle.rectTransform.anchorMin = new Vector2(0f, 0.27f);
+            subtitle.rectTransform.anchorMax = new Vector2(1f, 0.44f);
             subtitle.rectTransform.offsetMin = subtitle.rectTransform.offsetMax = Vector2.zero;
 
-            Text author = UiFactory.CreateText(area, "Author", "© Nasser", 28, GameConstants.MutedPaper);
-            author.rectTransform.anchorMin = new Vector2(0f, 0.28f);
-            author.rectTransform.anchorMax = new Vector2(1f, 0.40f);
+            Text author = UiFactory.CreateText(area, "Author", "© Nasser", 26, GameConstants.MutedPaper);
+            author.rectTransform.anchorMin = new Vector2(0f, 0.12f);
+            author.rectTransform.anchorMax = new Vector2(1f, 0.27f);
             author.rectTransform.offsetMin = author.rectTransform.offsetMax = Vector2.zero;
 
-            // Bottom loading indicator: it makes the animated splash feel like
-            // an intentional intro instead of a frozen video.
-            RectTransform track = UiFactory.Centered(titleScreen, "LoadingTrack",
-                new Vector2(760f, 20f), new Vector2(0f, -400f));
+            // Unmistakable bottom loading card. Everything here is a native
+            // uGUI graphic with its own stretched RectTransform.
+            RectTransform loadingPanel = UiFactory.Centered(titleScreen, "LoadingPanel",
+                new Vector2(1060f, 240f), new Vector2(0f, -335f));
+            Image loadingBg = UiFactory.CreatePanel(loadingPanel, "LoadingPanelBg",
+                new Color(0.015f, 0.045f, 0.05f, 0.94f), 28f);
+            loadingBg.raycastTarget = false;
+
+            Text heading = UiFactory.CreateText(loadingPanel, "LoadingHeading",
+                "جارٍ تجهيز عالم اللعبة...", 40, GameConstants.Gold,
+                TextAnchor.MiddleCenter, FontStyle.Bold);
+            heading.rectTransform.anchorMin = new Vector2(0.05f, 0.60f);
+            heading.rectTransform.anchorMax = new Vector2(0.95f, 0.94f);
+            heading.rectTransform.offsetMin = heading.rectTransform.offsetMax = Vector2.zero;
+
+            RectTransform track = UiFactory.CreateRect(loadingPanel, "LoadingTrack",
+                new Vector2(0.08f, 0.33f), new Vector2(0.92f, 0.56f), Vector2.zero, Vector2.zero);
             Image trackImage = UiFactory.CreateImage(track, "Background",
-                new Color(0.02f, 0.04f, 0.05f, 0.88f),
+                new Color(0.01f, 0.02f, 0.025f, 0.96f),
                 ProceduralArtFactory.RoundedRect("loading-track", Color.white, 96, 10f), false);
             trackImage.type = Image.Type.Sliced;
 
@@ -205,14 +230,25 @@ namespace RootedEchoes.Core
             loadingFill.rectTransform.anchorMax = new Vector2(0f, 1f);
             loadingFill.rectTransform.offsetMin = loadingFill.rectTransform.offsetMax = Vector2.zero;
 
-            RectTransform labelArea = UiFactory.Centered(titleScreen, "LoadingLabel",
-                new Vector2(900f, 56f), new Vector2(0f, -348f));
-            loadingText = UiFactory.CreateText(labelArea, "Text", "جارٍ التحميل...  0%",
-                28, GameConstants.MutedPaper);
+            loadingText = UiFactory.CreateText(loadingPanel, "LoadingPercent",
+                "جارٍ التحميل...  0%", 32, GameConstants.Paper);
+            loadingText.rectTransform.anchorMin = new Vector2(0.05f, 0.04f);
+            loadingText.rectTransform.anchorMax = new Vector2(0.95f, 0.32f);
+            loadingText.rectTransform.offsetMin = loadingText.rectTransform.offsetMax = Vector2.zero;
 
-            UiFactory.CreateButton(titleScreen, "Begin", "Touch to begin", ExitTitleWhenReady,
-                new Color(0.76f, 0.66f, 0.42f, 0.96f), new Vector2(520f, 92f),
-                new Vector2(0f, -300f), new Vector2(0.5f, 0.5f), 36);
+            UiFactory.CreateButton(titleScreen, "Skip", "اضغط للتخطي", ExitTitleWhenReady,
+                new Color(0.76f, 0.66f, 0.42f, 0.96f), new Vector2(440f, 84f),
+                new Vector2(0f, -125f), new Vector2(0.5f, 0.5f), 34);
+
+            // Tap anywhere on the splash to skip. Placed first so it never
+            // blocks the visible Skip button or the loading card.
+            RectTransform tapArea = UiFactory.Stretch(titleScreen, "TapAnywhere");
+            Image tapSurface = UiFactory.CreateImage(tapArea, "TapSurface",
+                new Color(1f, 1f, 1f, 0f), null, true);
+            Button tapButton = tapArea.gameObject.AddComponent<Button>();
+            tapButton.targetGraphic = tapSurface;
+            tapButton.onClick.AddListener(ExitTitleWhenReady);
+            tapArea.SetAsFirstSibling();
         }
 
         private void WireEvents()
@@ -435,6 +471,20 @@ namespace RootedEchoes.Core
             {
                 nextAction = NextAction.NextStage;
                 overlay.ShowStageComplete(solvedStage, progress);
+            }
+        }
+
+        /// <summary>
+        /// Independent failsafe: even if a warm-up coroutine is interrupted,
+        /// the player always reaches the main menu within the 14 second cap.
+        /// </summary>
+        private void Update()
+        {
+            if (!titleExitStarted && titleScreen != null && titleScreen.gameObject.activeSelf &&
+                Time.unscaledTime - appStartTime >= MaxSplashSeconds)
+            {
+                SetLoadingProgress(1f);
+                ExitTitleWhenReady();
             }
         }
 

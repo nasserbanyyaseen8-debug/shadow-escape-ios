@@ -64,6 +64,19 @@ namespace RootedEchoes.UI
                 new Vector2(left, bottom), new Vector2(-right, -top));
         }
 
+        /// <summary>Stretch an existing RectTransform instead of adding an empty child.
+        /// Graphic components live on that same RectTransform, so this is what
+        /// actually makes images and text fill their container.</summary>
+        public static void Fill(RectTransform rect, float left = 0f, float bottom = 0f,
+            float right = 0f, float top = 0f)
+        {
+            if (rect == null) return;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(left, bottom);
+            rect.offsetMax = new Vector2(-right, -top);
+        }
+
         public static RectTransform Centered(Transform parent, string name, Vector2 size, Vector2 position)
         {
             RectTransform rt = CreateRect(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
@@ -81,7 +94,7 @@ namespace RootedEchoes.UI
             image.color = color;
             image.raycastTarget = raycast;
             if (sprite != null) image.sprite = sprite;
-            Stretch(image.transform, "Fill", 0f, 0f, 0f, 0f);
+            Fill(image.rectTransform);
             return image;
         }
 
@@ -107,7 +120,7 @@ namespace RootedEchoes.UI
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Truncate;
             text.raycastTarget = false;
-            Stretch(text.transform, "Fill", 0f, 0f, 0f, 0f);
+            Fill(text.rectTransform);
             return text;
         }
 
@@ -134,7 +147,7 @@ namespace RootedEchoes.UI
             button.colors = colors;
 
             Text text = CreateText(root, "Label", label, fontSize, GameConstants.DeepInk);
-            Stretch(text.rectTransform, "Fill", 14f, 6f, 14f, 6f);
+            Fill(text.rectTransform, 14f, 6f, 14f, 6f);
 
             TactileButton tactile = root.gameObject.AddComponent<TactileButton>();
             tactile.target = root;
@@ -151,7 +164,7 @@ namespace RootedEchoes.UI
             Sprite rounded = ProceduralArtFactory.RoundedRect("slider", Color.white, 96, 18f);
             Image background = CreateImage(root, "Background", new Color(0.08f, 0.11f, 0.13f, 0.85f), rounded, true);
             background.type = Image.Type.Sliced;
-            Stretch(background.rectTransform, "Fill", 0f, 14f, 0f, 14f);
+            Fill(background.rectTransform, 0f, 14f, 0f, 14f);
 
             Image fill = CreateImage(background.transform, "Fill", fillColor, rounded, false);
             fill.type = Image.Type.Sliced;
@@ -190,7 +203,7 @@ namespace RootedEchoes.UI
 
             Image check = CreateImage(background.transform, "Check", color,
                 ProceduralArtFactory.Diamond("toggle-check", Color.white), false);
-            Stretch(check.rectTransform, "Fill", 12f, 12f, 12f, 12f);
+            Fill(check.rectTransform, 12f, 12f, 12f, 12f);
 
             Text label = CreateText(root, "Label", name, 32, GameConstants.Paper, TextAnchor.MiddleLeft);
             label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(0f, 0.5f);
