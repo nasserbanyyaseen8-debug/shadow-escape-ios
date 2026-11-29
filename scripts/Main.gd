@@ -7,31 +7,27 @@ func _ready() -> void:
 	var font: Variant = load("res://assets/fonts/NotoSansArabic.ttf")
 	if font != null:
 		theme.default_font = font
-	theme.default_font_size = 30
+	theme.default_font_size = 26
 	self.theme = theme
-	Game.screen_changed.connect(_on_screen_changed)
-	_show_screen()
+	Game.screen_changed.connect(_show)
+	_show()
 
-func _on_screen_changed() -> void:
-	_show_screen()
-
-func _show_screen() -> void:
+func _show() -> void:
 	if current != null:
 		remove_child(current)
 		current.queue_free()
 		current = null
 	match Game.screen:
-		"main": current = MainMenuScreen.new()
-		"chapters": current = ChapterSelectScreen.new()
-		"levels": current = LevelSelectScreen.new()
-		"shop": current = ShopScreen.new()
-		"settings": current = SettingsScreen.new()
-		"howto": current = HowToScreen.new()
-		"credits": current = CreditsScreen.new()
-		"game": current = GameScreen.new()
-		"pause": current = PauseScreen.new()
-		"win": current = WinScreen.new()
-		"fail": current = FailScreen.new()
-		"daily": current = DailyScreen.new()
-		_: current = MainMenuScreen.new()
+		"main": current = MainMenu.new()
+		"chapters": current = ChapterMenu.new()
+		"levels": current = LevelMenu.new()
+		"shop": current = ShopMenu.new()
+		"settings": current = SettingsMenu.new()
+		"howto": current = HowMenu.new()
+		"credits": current = CreditsMenu.new()
+		"daily": current = DailyMenu.new()
+		"play": current = PlayScreen.new()
+		"win": current = WinMenu.new()
+		"fail": current = FailMenu.new()
+		_: current = MainMenu.new()
 	add_child(current)

@@ -3,71 +3,70 @@ extends Node
 signal screen_changed
 signal gems_changed
 
-var screen: String = "main"
-var current_chapter: int = 0
-var current_level: int = 1
-var is_arabic: bool = true
-var last_reward: int = 0
-var last_stars: int = 0
-var level_finished: bool = false
-var daily: bool = false
+var screen := "main"
+var chapter := 0
+var level := 1
+var lang_ar := true
+var last_reward := 0
+var last_stars := 0
+var finished := false
+var daily := false
 
 func _ready() -> void:
-	is_arabic = SaveData.is_arabic()
+	lang_ar = Save.setting("arabic")
 
-func txt(arabic: String, english: String) -> String:
-	return arabic if is_arabic else english
+func arabic() -> bool:
+	return lang_ar
 
-func lang_arabic() -> bool:
-	return is_arabic
+func txt(ar: String, en: String) -> String:
+	return ar if lang_ar else en
 
-func goto(target: String) -> void:
-	screen = target
+func go(s: String) -> void:
+	screen = s
 	screen_changed.emit()
 
 func open_chapter(ch: int) -> void:
-	current_chapter = clampi(ch, 0, 5)
-	goto("levels")
+	chapter = clampi(ch, 0, 5)
+	go("levels")
 
 func start_level(ch: int, lv: int) -> void:
-	current_chapter = clampi(ch, 0, 5)
-	current_level = clampi(lv, 1, 50)
-	level_finished = false
+	chapter = clampi(ch, 0, 5)
+	level = clampi(lv, 1, 50)
+	finished = false
 	daily = false
-	goto("game")
+	go("play")
 
 func start_daily(ch: int, lv: int) -> void:
-	current_chapter = clampi(ch, 0, 5)
-	current_level = clampi(lv, 1, 50)
-	level_finished = false
+	chapter = clampi(ch, 0, 5)
+	level = clampi(lv, 1, 50)
+	finished = false
 	daily = true
-	goto("game")
+	go("play")
 
-func finish_level(stars: int) -> void:
-	if level_finished:
+func finish(stars: int) -> void:
+	if finished:
 		return
-	level_finished = true
+	finished = true
 	last_stars = clampi(stars, 1, 3)
-	var base_reward := int(LevelGen.reward(current_chapter, current_level))
-	last_reward = base_reward * (2 if daily else 1)
-	SaveData.complete_level(current_chapter, current_level, last_stars, last_reward)
+	last_reward = Levels.reward(chapter, level) * (2 if daily else 1)
+	Save.complete(chapter, level, last_stars, last_reward)
 	gems_changed.emit()
 	Sound.play("success")
-	goto("win")
+	go("win")
 
-func fail_level() -> void:
+func fail() -> void:
 	Sound.play("fail")
-	goto("fail")
+	go("fail")
 
-func next_level() -> void:
-	if current_level < 50:
-		start_level(current_chapter, current_level + 1)
-	elif current_chapter < 5:
-		start_level(current_chapter + 1, 1)
+func next() -> void:
+	if level < 50:
+		start_level(chapter, level + 1)
+	elif chapter < 5:
+		start_level(chapter + 1, 1)
 	else:
-		goto("chapters")
+		go("chapters")
 
-func toggle_language() -> void:
-	is_arabic = not is_arabic
-	SaveData.set_setting("arabic", is_arabic)
+func toggle_lang() -> void:
+	lang_ar = not lang_ar
+	Save.set_setting("arabic", lang_ar)
 	screen_changed.emit()

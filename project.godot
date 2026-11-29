@@ -1,21 +1,21 @@
 [application]
 
-config/name="Shadow Escape"
-run/main_scene="res://Main.tscn"
+config/name="Shadow Escape FP"
+run/main_scene="res://GameMain.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
 
-SaveData="*res://scripts/SaveData.gd"
+Save="*res://scripts/Save.gd"
 Game="*res://scripts/Game.gd"
 Sound="*res://scripts/Sound.gd"
-IAP="*res://scripts/IAP.gd"
+Store="*res://scripts/Store.gd"
 
 [display]
 
-window/size/viewport_width=1170
-window/size/viewport_height=2532
-window/handheld/orientation=1
+window/size/viewport_width=2532
+window/size/viewport_height=1170
+window/handheld/orientation=0
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 

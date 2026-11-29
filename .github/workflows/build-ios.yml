@@ -9,7 +9,7 @@ env:
   GODOT_VERSION: 4.7.2-stable
   GODOT_TEMPLATE_VERSION: 4.7.2.stable
   IOS_PRESET: iOS
-  NAME: ShadowEscape
+  NAME: ShadowEscapeFP
   PACK_MB: 250
   HOMEBREW_NO_AUTO_UPDATE: 1
 
@@ -91,7 +91,7 @@ jobs:
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: ShadowEscape-IPA
-          path: ShadowEscape.ipa
+          name: ShadowEscapeFP-IPA
+          path: ShadowEscapeFP.ipa
           if-no-files-found: error
           retention-days: 30

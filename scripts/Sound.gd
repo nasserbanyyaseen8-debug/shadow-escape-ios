@@ -1,61 +1,51 @@
 extends Node
 
-var players: Dictionary = {}
+var music: AudioStreamPlayer
+var sfx: AudioStreamPlayer
 var streams: Dictionary = {}
 
 func _ready() -> void:
-	var music := AudioStreamPlayer.new()
+	music = AudioStreamPlayer.new()
 	music.name = "Music"
 	add_child(music)
-	players["music"] = music
-	var sfx := AudioStreamPlayer.new()
+	sfx = AudioStreamPlayer.new()
 	sfx.name = "Sfx"
 	add_child(sfx)
-	players["sfx"] = sfx
-	_load_streams()
-	apply_settings()
+	for n in ["ambient", "click", "success", "fail", "pickup", "door", "step", "keypad", "hint"]:
+		var s: Variant = load("res://assets/audio/%s.wav" % n)
+		if s != null:
+			if n == "ambient" and s is AudioStreamWAV:
+				s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			streams[n] = s
+	apply()
 	play_music()
 
-func _load_streams() -> void:
-	for name in ["ambient", "click", "success", "fail", "gem", "hint"]:
-		var stream: Variant = load("res://assets/audio/%s.wav" % name)
-		if stream == null:
-			continue
-		if name == "ambient" and stream is AudioStreamWAV:
-			stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		streams[name] = stream
-
-func apply_settings() -> void:
-	var setts: Dictionary = SaveData.data.get("settings", {})
-	var music_on := bool(setts.get("music", true))
-	var sfx_on := bool(setts.get("sfx", true))
-	var music: AudioStreamPlayer = players.get("music")
-	var sfx: AudioStreamPlayer = players.get("sfx")
-	if music != null:
-		music.volume_db = -12.0 if music_on else -80.0
-		if not music_on:
-			music.stop()
-		elif not music.playing:
-			play_music()
-	if sfx != null:
-		sfx.volume_db = -6.0 if sfx_on else -80.0
+func apply() -> void:
+	if music == null or sfx == null:
+		return
+	music.volume_db = -16.0 if Save.setting("music") else -80.0
+	sfx.volume_db = -8.0 if Save.setting("sfx") else -80.0
+	if not Save.setting("music"):
+		music.stop()
+	elif not music.playing:
+		play_music()
 
 func play_music() -> void:
-	var music: AudioStreamPlayer = players.get("music")
-	if music == null or not bool(SaveData.data["settings"].get("music", true)):
+	if music == null or not Save.setting("music") or not streams.has("ambient"):
 		return
-	if streams.has("ambient"):
-		music.stream = streams["ambient"]
-		music.play()
+	music.stream = streams["ambient"]
+	music.play()
 
 func play(name: String) -> void:
-	if name == "ambient":
-		play_music()
+	if not Save.setting("sfx") or not streams.has(name):
 		return
-	if not bool(SaveData.data["settings"].get("sfx", true)):
+	sfx.stream = streams[name]
+	sfx.pitch_scale = 1.0
+	sfx.play()
+
+func step() -> void:
+	if not Save.setting("sfx") or not streams.has("step"):
 		return
-	var p: AudioStreamPlayer = players.get("sfx")
-	if p == null or not streams.has(name):
-		return
-	p.stream = streams[name]
-	p.play()
+	sfx.stream = streams["step"]
+	sfx.pitch_scale = randf_range(0.88, 1.12)
+	sfx.play()
