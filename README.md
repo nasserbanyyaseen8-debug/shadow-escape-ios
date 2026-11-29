@@ -11,7 +11,7 @@ All puzzle mechanics, level layouts, artwork images, silhouettes, emblems, shape
 
 ## What is included
 
-- Full-bleed native title/splash and 100%-screen main menu — no browser chrome, address bar, or web wrapper.
+- Full-bleed animated original title/splash with an Arabic bottom loading indicator; the native main menu appears automatically in ~4 seconds, with a hard 15-second cap — no browser chrome, address bar, or web wrapper.
 - Dedicated `SafeAreaHandler.cs` for notch, Dynamic Island, rounded corners, iPhone and iPad.
 - Main Menu: Continue Journey, New Journey, Chapters 1–5, Settings (Music / SFX / Ambience / Hint Mode), Credits (© Nasser).
 - In-game HUD: Pause/Menu, Reset Puzzle, Progressive Hint, Audio Mute.

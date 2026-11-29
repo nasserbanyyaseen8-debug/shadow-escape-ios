@@ -10,6 +10,7 @@ namespace RootedEchoes.Core
     {
         private CanvasGroup group;
         private bool busy;
+        private Action queuedTransition;
 
         private void Awake()
         {
@@ -24,14 +25,22 @@ namespace RootedEchoes.Core
             group.blocksRaycasts = true;
         }
 
+        /// <summary>Queue the latest request if a fade is already running.</summary>
         public void Transition(Action midpoint)
         {
-            if (!busy) StartCoroutine(TransitionRoutine(midpoint));
+            if (busy)
+            {
+                queuedTransition = midpoint;
+                return;
+            }
+            StartCoroutine(TransitionRoutine(midpoint));
         }
 
         public void FadeIn(float duration = 0.45f)
         {
-            if (!busy) StartCoroutine(FadeRoutine(1f, 0f, duration, null));
+            if (busy) return;
+            busy = true;
+            StartCoroutine(FadeRoutine(1f, 0f, duration, ReleaseBusy));
         }
 
         private IEnumerator TransitionRoutine(Action midpoint)
@@ -40,7 +49,15 @@ namespace RootedEchoes.Core
             yield return FadeRoutine(group.alpha, 1f, 0.28f, null);
             midpoint?.Invoke();
             yield return FadeRoutine(1f, 0f, 0.42f, null);
+            ReleaseBusy();
+        }
+
+        private void ReleaseBusy()
+        {
             busy = false;
+            Action next = queuedTransition;
+            queuedTransition = null;
+            if (next != null) StartCoroutine(TransitionRoutine(next));
         }
 
         private IEnumerator FadeRoutine(float from, float to, float duration, Action done)

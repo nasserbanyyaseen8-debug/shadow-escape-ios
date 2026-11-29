@@ -411,19 +411,27 @@ namespace RootedEchoes.Puzzles
                         }
                         else
                         {
-                            label = i < progress ? "*" : (i + 1).ToString();
-                            color = i < progress ? GameConstants.Gold : Color.Lerp(GameConstants.DeepInk, accent, 0.35f);
+                            // Mark the actual nodes already tapped, not simply
+                            // the first `progress` grid positions.
+                            int orderInAnswer = stage.solution != null ? Array.IndexOf(stage.solution, i) : -1;
+                            bool tapped = orderInAnswer >= 0 && orderInAnswer < progress;
+                            label = tapped ? "*" : (i + 1).ToString();
+                            color = tapped ? GameConstants.Gold : Color.Lerp(GameConstants.DeepInk, accent, 0.35f);
                         }
                         sprite = ProceduralArtFactory.Circle("node-circle", Color.white);
                         break;
 
                     default:
-                        label = i < progress ? "*" : (i + 1).ToString();
-                        color = i < progress ? GameConstants.Gold : Color.Lerp(GameConstants.DeepInk, accent, 0.42f);
+                    {
+                        int orderInAnswer = stage.solution != null ? Array.IndexOf(stage.solution, i) : -1;
+                        bool tapped = orderInAnswer >= 0 && orderInAnswer < progress;
+                        label = tapped ? "*" : (i + 1).ToString();
+                        color = tapped ? GameConstants.Gold : Color.Lerp(GameConstants.DeepInk, accent, 0.42f);
                         sprite = i % 3 == 0
                             ? ProceduralArtFactory.Diamond("node-diamond", Color.white)
                             : ProceduralArtFactory.Leaf("node-leaf", Color.white);
                         break;
+                    }
                 }
 
                 node.label.text = label;

@@ -79,7 +79,13 @@ namespace RootedEchoes.UI
                 progress.text = "Saved journey: " + new CampaignManager().ProgressLabel();
 
             if (continueButton != null)
-                continueButton.interactable = SaveManager.HasJourney();
+            {
+                bool hasJourney = SaveManager.HasJourney();
+                continueButton.interactable = true;
+                Text label = continueButton.GetComponentInChildren<Text>();
+                if (label != null)
+                    label.text = hasJourney ? "Continue Journey" : "Begin Journey";
+            }
         }
     }
 }

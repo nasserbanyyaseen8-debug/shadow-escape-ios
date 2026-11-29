@@ -46,7 +46,14 @@ namespace RootedEchoes.Core
         private PuzzleChapterController[] chapters;
 
         private NextAction nextAction;
-        private float titleShownAt;
+        private Image loadingFill;
+        private Text loadingText;
+        private bool titleExitStarted;
+
+        // The splash stays visible briefly, but the main menu is guaranteed
+        // within 15 seconds even if a warm-up step misbehaves.
+        private const float MinSplashSeconds = 3.4f;
+        private const float MaxSplashSeconds = 14f;
 
         private void Awake()
         {
@@ -182,14 +189,42 @@ namespace RootedEchoes.Core
             author.rectTransform.anchorMax = new Vector2(1f, 0.40f);
             author.rectTransform.offsetMin = author.rectTransform.offsetMax = Vector2.zero;
 
-            UiFactory.CreateButton(titleScreen, "Begin", "Touch to begin", () => Go(ShowMainImmediate),
+            // Bottom loading indicator: it makes the animated splash feel like
+            // an intentional intro instead of a frozen video.
+            RectTransform track = UiFactory.Centered(titleScreen, "LoadingTrack",
+                new Vector2(760f, 20f), new Vector2(0f, -400f));
+            Image trackImage = UiFactory.CreateImage(track, "Background",
+                new Color(0.02f, 0.04f, 0.05f, 0.88f),
+                ProceduralArtFactory.RoundedRect("loading-track", Color.white, 96, 10f), false);
+            trackImage.type = Image.Type.Sliced;
+
+            loadingFill = UiFactory.CreateImage(track, "Fill", GameConstants.Gold,
+                ProceduralArtFactory.RoundedRect("loading-fill", Color.white, 96, 10f), false);
+            loadingFill.type = Image.Type.Sliced;
+            loadingFill.rectTransform.anchorMin = Vector2.zero;
+            loadingFill.rectTransform.anchorMax = new Vector2(0f, 1f);
+            loadingFill.rectTransform.offsetMin = loadingFill.rectTransform.offsetMax = Vector2.zero;
+
+            RectTransform labelArea = UiFactory.Centered(titleScreen, "LoadingLabel",
+                new Vector2(900f, 56f), new Vector2(0f, -348f));
+            loadingText = UiFactory.CreateText(labelArea, "Text", "جارٍ التحميل...  0%",
+                28, GameConstants.MutedPaper);
+
+            UiFactory.CreateButton(titleScreen, "Begin", "Touch to begin", ExitTitleWhenReady,
                 new Color(0.76f, 0.66f, 0.42f, 0.96f), new Vector2(520f, 92f),
                 new Vector2(0f, -300f), new Vector2(0.5f, 0.5f), 36);
         }
 
         private void WireEvents()
         {
-            mainMenu.OnContinue = () => Go(() => StartPuzzleImmediate(campaign.ChapterIndex, campaign.StageIndex));
+            mainMenu.OnContinue = () => Go(() =>
+            {
+                // Fresh install: no saved journey yet, so start from stage 1
+                // instead of leaving the button disabled with no explanation.
+                if (!SaveManager.HasJourney()) campaign.StartChapter(0);
+                else campaign.LoadLastPosition();
+                StartPuzzleImmediate(campaign.ChapterIndex, campaign.StageIndex);
+            });
             mainMenu.OnNewJourney = () => Go(() =>
             {
                 SaveManager.ResetAll();
@@ -243,19 +278,73 @@ namespace RootedEchoes.Core
 
         private void ShowTitleScreen()
         {
-            titleShownAt = Time.unscaledTime;
+            titleExitStarted = false;
             parallax.SetMenuArtwork();
             AudioController.Instance?.SetMusicMenu();
+            SetLoadingProgress(0f);
             ShowScreen(titleScreen);
-            fader.FadeIn(0.8f);
-            StartCoroutine(AutoEnterTitle());
+            fader.FadeIn(0.6f);
+            StartCoroutine(LoadingRoutine());
+            StartCoroutine(LoadingWatchdog());
         }
 
-        private IEnumerator AutoEnterTitle()
+        private IEnumerator LoadingRoutine()
         {
-            yield return new WaitForSecondsRealtime(2.8f);
-            if (titleScreen != null && titleScreen.gameObject.activeSelf && Time.unscaledTime - titleShownAt >= 2.7f)
-                Go(ShowMainImmediate);
+            float start = Time.unscaledTime;
+
+            // Let the first animated frame render, then advance the indicator
+            // through the real warm-up steps. No fake multi-minute delay.
+            yield return null;
+            SetLoadingProgress(0.22f);
+            ArtLibrary.Title();
+            yield return null;
+
+            SetLoadingProgress(0.48f);
+            for (int i = 0; i < GameConstants.ChapterCount; i++)
+                ArtLibrary.Chapter(i);
+            yield return null;
+
+            SetLoadingProgress(0.72f);
+            // Chapter modules already generated their 60-stage tables in Awake.
+            yield return null;
+
+            float elapsed = Time.unscaledTime - start;
+            if (elapsed < MinSplashSeconds)
+                yield return new WaitForSecondsRealtime(MinSplashSeconds - elapsed);
+
+            SetLoadingProgress(1f);
+            yield return new WaitForSecondsRealtime(0.2f);
+            ExitTitleWhenReady();
+        }
+
+        /// <summary>Hard cap: the menu must appear within 15 seconds.</summary>
+        private IEnumerator LoadingWatchdog()
+        {
+            float start = Time.unscaledTime;
+            while (!titleExitStarted && Time.unscaledTime - start < MaxSplashSeconds)
+                yield return null;
+
+            if (!titleExitStarted)
+            {
+                SetLoadingProgress(1f);
+                ExitTitleWhenReady();
+            }
+        }
+
+        private void ExitTitleWhenReady()
+        {
+            if (titleExitStarted) return;
+            titleExitStarted = true;
+            Go(ShowMainImmediate);
+        }
+
+        private void SetLoadingProgress(float value)
+        {
+            float progress = Mathf.Clamp01(value);
+            if (loadingFill != null)
+                loadingFill.rectTransform.anchorMax = new Vector2(progress, 1f);
+            if (loadingText != null)
+                loadingText.text = "جارٍ التحميل...  " + Mathf.RoundToInt(progress * 100f) + "%";
         }
 
         private void Go(System.Action action)
