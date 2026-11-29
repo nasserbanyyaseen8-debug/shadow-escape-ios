@@ -1,19 +1,19 @@
 # Hidden Rooms by Nasser — a first-person puzzle adventure
 
-An original landscape iOS puzzle game built in Unity 2D URP. You stand **inside** each room, look around, examine objects, collect them, combine pieces in your inventory, solve locks and move through the door. Five chapters × **12 rooms = 60 first-person rooms**, designed for slow, multi-day play. Automatic per-room saves, progressive hints and Continue Journey are included.
+An original landscape iOS puzzle game built in **Unity 3D URP**. You stand **inside** each real-time 3D room, look around, zoom in on objects, collect them, combine pieces in your inventory, turn physical dials and move through the door. Every mesh, material and light is generated procedurally — no copied game assets. Five chapters × **12 rooms = 60 first-person rooms**, designed for slow, multi-day play. Automatic per-room saves, progressive hints and Continue Journey are included.
 
 **Developer / Creator / Designer:** Nasser  
 **Exact credits:** `All rights reserved by Nasser` · `Designed & developed by Nasser`
 
 ## Originality notice
 
-Every room image, item icon, hotspot layout, puzzle solution, name, UI layout, music and line of code here was generated for this game. Nothing was copied from an existing game or asset pack. The 60 room backdrops and 21 item icons are drawn procedurally with PIL; music and effects are original synthesized WAV material. The bundled Noto Sans Arabic font is licensed under the SIL Open Font License (`Assets/Resources/Fonts/OFL.txt`).
+Every 3D mesh, material, texture, dial, room layout, puzzle solution, name, UI layout, music and line of code here was generated for this game. Nothing was copied from an existing game or asset pack. Room geometry and PBR-style textures are built procedurally at runtime in Unity; music and effects are original synthesized WAV material. The bundled Noto Sans Arabic font is licensed under the SIL Open Font License (`Assets/Resources/Fonts/OFL.txt`).
 
 ## Gameplay
 
-- Full-screen first-person room view with original perspective artwork and clickable hotspots.
-- Cinematic close-up inspection: tapping a hotspot zooms into original object art (floorboard, drawer, shelf, note, door mechanism) instead of instantly collecting it.
-- Mechanical three-dial door puzzles: rotate engraved rings until all three marks match. Assembly rooms derive the marks from the assembled object; code rooms derive them from the torn note.
+- Full-screen **3D first-person room** with perspective camera, PBR-style wood/stone/metal materials, point lights, shadows and real meshes.
+- Cinematic camera moves: the physical camera glides in to a loose floorboard, drawer, shelf, note or door mechanism for close inspection.
+- Mechanical **3D three-dial door**: rotate engraved cylinders until all three marks match. Assembly rooms derive the marks from the assembled object; code rooms derive them from the torn note.
 - Search a loose board / rug, open a stuck drawer with the found object, collect a second piece, combine both pieces in the inventory, then use the assembly on the door.
 - Every fourth room is a code-lock room: find the torn note, read its three marks, then set the door dials to that order.
 - Inventory with selectable slots, item names and descriptions; "tap item, then tap another" assembly.

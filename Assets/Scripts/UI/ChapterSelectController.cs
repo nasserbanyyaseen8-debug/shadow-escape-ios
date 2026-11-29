@@ -16,9 +16,12 @@ namespace RootedEchoes.UI
 
         public void Setup(RectTransform root)
         {
+            for (int i = root.childCount - 1; i >= 0; i--)
+                Destroy(root.GetChild(i).gameObject);
+
             UiFactory.CreateImage(root, "ChaptersVeil", new Color(0.015f, 0.025f, 0.03f, 0.93f));
 
-            Text title = UiFactory.CreateText(root, "Title", "CHAPTERS", 52, GameConstants.Gold,
+            Text title = UiFactory.CreateText(root, "Title", Localization.T("chapters_title"), 52, GameConstants.Gold,
                 TextAnchor.MiddleCenter, FontStyle.Bold);
             title.rectTransform.anchorMin = new Vector2(0f, 0.88f);
             title.rectTransform.anchorMax = new Vector2(1f, 0.98f);
@@ -58,7 +61,7 @@ namespace RootedEchoes.UI
                 }
             }
 
-            UiFactory.CreateButton(root, "Back", "Back", () => OnBack?.Invoke(),
+            UiFactory.CreateButton(root, "Back", Localization.T("back"), () => OnBack?.Invoke(),
                 new Color(0.28f, 0.38f, 0.35f, 0.96f), new Vector2(380f, 80f),
                 new Vector2(0f, -470f), new Vector2(0.5f, 0.5f), 32);
 
@@ -76,12 +79,12 @@ namespace RootedEchoes.UI
                     if (SaveManager.IsStageComplete(i, s)) done++;
 
                 string state = !buttons[i].interactable
-                    ? "Locked"
-                    : done >= GameConstants.StagesPerChapter ? "Complete" : done + " / " + GameConstants.StagesPerChapter;
+                    ? Localization.T("locked")
+                    : done >= GameConstants.StagesPerChapter ? Localization.T("complete") : done + " / " + GameConstants.StagesPerChapter;
 
                 Text label = buttons[i].GetComponentInChildren<Text>();
                 if (label != null)
-                    label.text = "0" + (i + 1) + "  " + GameConstants.ChapterTitles[i] + "\n" + state;
+                    label.text = "0" + (i + 1) + "  " + Localization.Chapter(i) + "\n" + state;
             }
         }
     }

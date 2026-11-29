@@ -11,6 +11,8 @@ namespace RootedEchoes.Core
         public float ambience = 0.45f;
         public bool hintMode = true;
         public bool muted;
+        // 0 = Arabic (default), 1 = English.
+        public int language;
     }
 
     /// <summary>

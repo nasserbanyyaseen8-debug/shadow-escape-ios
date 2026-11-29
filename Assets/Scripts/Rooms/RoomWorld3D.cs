@@ -1,5 +1,6 @@
 using System.Collections;
 using RootedEchoes.Core;
+using RootedEchoes.UI;
 using UnityEngine;
 
 namespace RootedEchoes.Rooms
@@ -88,6 +89,11 @@ namespace RootedEchoes.Rooms
         private void CreateMaterials()
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null)
+            {
+                Material keeper = Resources.Load<Material>("URPLitKeeper");
+                if (keeper != null) shader = keeper.shader;
+            }
             if (shader == null) shader = Shader.Find("Standard");
 
             wallMat = MakeMaterial(shader, "RoomWall", new Color(0.44f, 0.50f, 0.46f), 0.05f, 0.18f, "plaster");
@@ -109,7 +115,7 @@ namespace RootedEchoes.Rooms
             mat.SetColor("_BaseColor", color);
             mat.SetFloat("_Metallic", metallic);
             mat.SetFloat("_Smoothness", smoothness);
-            mat.SetTexture("_MainTex", PatternTexture(pattern, color));
+            mat.SetTexture("_BaseMap", PatternTexture(pattern, color));
             return mat;
         }
 
@@ -206,7 +212,11 @@ namespace RootedEchoes.Rooms
         {
             if (!built) Init(viewCamera);
             for (int i = root.transform.childCount - 1; i >= 0; i--)
-                Destroy(root.transform.GetChild(i).gameObject);
+            {
+                Transform stale = root.transform.GetChild(i);
+                stale.SetParent(null, false);
+                Destroy(stale.gameObject);
+            }
 
             Color accent = GameConstants.ChapterPalettes[Mathf.Clamp(room.chapter, 0, GameConstants.ChapterCount - 1)];
             wallMat.SetColor("_BaseColor", Color.Lerp(new Color(0.40f, 0.44f, 0.41f), accent, 0.28f));
@@ -251,11 +261,14 @@ namespace RootedEchoes.Rooms
             for (int i = -1; i <= 1; i += 2)
                 Box("TableLeg" + i, root.transform, new Vector3(1.80f + i * 0.85f, 0.40f, 0.20f),
                     new Vector3(0.14f, 0.78f, 0.14f), darkWoodMat);
-            Box("Note", root.transform, new Vector3(1.80f, 0.91f, 0.20f),
-                new Vector3(0.78f, 0.025f, 0.58f), paperMat, "note");
-            for (int i = 0; i < 3; i++)
-                Box("NoteMark" + i, root.transform, new Vector3(1.58f + i * 0.20f, 0.93f, 0.20f),
-                    new Vector3(0.08f, 0.01f, 0.34f), darkWoodMat);
+            if (room.kind == RoomPuzzleKind.Code)
+            {
+                Box("Note", root.transform, new Vector3(1.80f, 0.91f, 0.20f),
+                    new Vector3(0.78f, 0.025f, 0.58f), paperMat, "note");
+                for (int i = 0; i < 3; i++)
+                    Box("NoteMark" + i, root.transform, new Vector3(1.58f + i * 0.20f, 0.93f, 0.20f),
+                        new Vector3(0.08f, 0.01f, 0.34f), darkWoodMat);
+            }
 
             // Door with frame, hinge and three real rotating dials.
             Box("DoorFrameL", root.transform, new Vector3(-1.02f, 1.85f, 2.81f),

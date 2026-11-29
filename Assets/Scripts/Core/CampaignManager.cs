@@ -77,7 +77,7 @@ namespace RootedEchoes.Core
         {
             int completed = SaveManager.CompletedStageCount();
             int total = GameConstants.ChapterCount * GameConstants.StagesPerChapter;
-            return completed + " / " + total + " rooms";
+            return completed + Localization.F("rooms", total);
         }
     }
 }

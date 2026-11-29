@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using UnityEngine.EventSystems;
 
 namespace RootedEchoes.Editor
 {
@@ -20,8 +21,9 @@ namespace RootedEchoes.Editor
         private const string ScenePath = "Assets/Scenes/Game.unity";
         private const string SettingsFolder = "Assets/Settings";
         private const string UrpAssetPath = SettingsFolder + "/URP2D.asset";
-        private const string RendererPath = SettingsFolder + "/URP2DRenderer.asset";
+        private const string RendererPath = SettingsFolder + "/URP3DRenderer.asset";
         private const string BuildPath = "build/iOS";
+        private const string LitKeeperPath = "Assets/Resources/URPLitKeeper.mat";
 
         [MenuItem("Rooted Echoes/Build iOS")]
         public static void PerformIOSBuild()
@@ -151,11 +153,11 @@ namespace RootedEchoes.Editor
 
         private static void CreateUrpAssets()
         {
-            Renderer2DData renderer = AssetDatabase.LoadAssetAtPath<Renderer2DData>(RendererPath);
+            UniversalRendererData renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
             if (renderer == null)
             {
-                renderer = ScriptableObject.CreateInstance<Renderer2DData>();
-                renderer.name = "Rooted Echoes 2D Renderer";
+                renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+                renderer.name = "Hidden Rooms 3D Renderer";
                 AssetDatabase.CreateAsset(renderer, RendererPath);
             }
 
@@ -163,7 +165,7 @@ namespace RootedEchoes.Editor
             if (asset == null)
             {
                 asset = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();
-                asset.name = "Rooted Echoes URP 2D";
+                asset.name = "Hidden Rooms URP 3D";
                 AssetDatabase.CreateAsset(asset, UrpAssetPath);
             }
 
@@ -184,6 +186,19 @@ namespace RootedEchoes.Editor
 
             GraphicsSettings.defaultRenderPipeline = asset;
             QualitySettings.renderPipeline = asset;
+
+            // Resources are always packed into the player. A material in this
+            // folder keeps the URP/Lit shader from being stripped headlessly.
+            if (AssetDatabase.LoadAssetAtPath<Material>(LitKeeperPath) == null)
+            {
+                Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+                if (lit != null)
+                {
+                    Material keeper = new Material(lit) { name = "URPLitKeeper" };
+                    AssetDatabase.CreateAsset(keeper, LitKeeperPath);
+                }
+            }
+
             AssetDatabase.SaveAssets();
         }
 
@@ -193,19 +208,27 @@ namespace RootedEchoes.Editor
 
             GameObject cameraGo = new GameObject("Main Camera");
             cameraGo.tag = "MainCamera";
-            cameraGo.transform.position = new Vector3(0f, 0f, -10f);
+            cameraGo.transform.position = new Vector3(0f, 1.62f, -4.55f);
+            cameraGo.transform.rotation = Quaternion.LookRotation(
+                new Vector3(0f, 1.42f, 0.4f) - cameraGo.transform.position);
             Camera camera = cameraGo.AddComponent<Camera>();
-            camera.orthographic = true;
-            camera.orthographicSize = 5f;
+            camera.orthographic = false;
+            camera.fieldOfView = 58f;
+            camera.nearClipPlane = 0.05f;
+            camera.farClipPlane = 100f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = GameConstants.DeepInk;
             cameraGo.AddComponent<AudioListener>();
+            // 3D meshes receive pointer events through this raycaster.
+            cameraGo.AddComponent<PhysicsRaycaster>();
 
-            GameObject lightGo = new GameObject("Global 2D Light");
-            Light2D light = lightGo.AddComponent<Light2D>();
-            light.lightType = Light2D.LightType.Global;
-            light.intensity = 0.92f;
-            light.color = new Color(0.90f, 0.96f, 0.92f, 1f);
+            GameObject lightGo = new GameObject("Key Light");
+            lightGo.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
+            Light light = lightGo.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 0.85f;
+            light.color = new Color(0.94f, 0.88f, 0.76f, 1f);
+            light.shadows = LightShadows.Soft;
 
             GameObject app = new GameObject("GameApp");
             app.AddComponent<GameApp>();
@@ -218,7 +241,7 @@ namespace RootedEchoes.Editor
             PlayerSettings.companyName = GameConstants.Company;
             PlayerSettings.productName = GameConstants.Product;
             PlayerSettings.bundleVersion = "1.0.0";
-            PlayerSettings.iOS.buildNumber = "7";
+            PlayerSettings.iOS.buildNumber = "8";
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, GameConstants.BundleId);
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, GameConstants.BundleId);
 

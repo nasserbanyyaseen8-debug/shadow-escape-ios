@@ -59,10 +59,10 @@ namespace RootedEchoes.Rooms
             titleText.rectTransform.anchorMax = new Vector2(0.82f, 1f);
             titleText.rectTransform.offsetMin = titleText.rectTransform.offsetMax = Vector2.zero;
 
-            UiFactory.CreateButton(header, "Menu", "‹ Menu", () => OnMenu?.Invoke(),
+            UiFactory.CreateButton(header, "Menu", Localization.T("menu"), () => OnMenu?.Invoke(),
                 new Color(0.10f, 0.16f, 0.17f, 0.92f), new Vector2(190f, 66f),
                 new Vector2(170f, -40f), new Vector2(0f, 0f), 28);
-            UiFactory.CreateButton(header, "Hint", "Hint ?", () => ShowHint(),
+            UiFactory.CreateButton(header, "Hint", Localization.T("hint"), () => ShowHint(),
                 new Color(0.42f, 0.34f, 0.18f, 0.95f), new Vector2(190f, 66f),
                 new Vector2(-170f, -40f), new Vector2(1f, 0f), 28);
 
@@ -135,8 +135,8 @@ namespace RootedEchoes.Rooms
             UiFactory.CreatePanel(panel, "Bg", new Color(0.02f, 0.06f, 0.07f, 0.97f));
             hintPanel = panel.gameObject;
 
-            Text heading = UiFactory.CreateText(panel, "Heading", "GENTLE HINT", 38, GameConstants.Gold,
-                TextAnchor.MiddleCenter, FontStyle.Bold);
+            Text heading = UiFactory.CreateText(panel, "Heading", Localization.T("gentle_hint"), 38,
+                GameConstants.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
             heading.rectTransform.anchorMin = new Vector2(0f, 0.72f);
             heading.rectTransform.anchorMax = new Vector2(1f, 0.96f);
             heading.rectTransform.offsetMin = heading.rectTransform.offsetMax = Vector2.zero;
@@ -146,7 +146,7 @@ namespace RootedEchoes.Rooms
             hintText.rectTransform.anchorMax = new Vector2(0.92f, 0.72f);
             hintText.rectTransform.offsetMin = hintText.rectTransform.offsetMax = Vector2.zero;
 
-            UiFactory.CreateButton(panel, "Close", "Understood", () => hintPanel.SetActive(false),
+            UiFactory.CreateButton(panel, "Close", Localization.T("understood"), () => hintPanel.SetActive(false),
                 new Color(0.26f, 0.36f, 0.32f, 0.96f), new Vector2(320f, 70f),
                 new Vector2(0f, 0.10f), new Vector2(0.5f, 0.10f), 26);
             hintPanel.SetActive(false);
@@ -159,12 +159,12 @@ namespace RootedEchoes.Rooms
             UiFactory.CreatePanel(panel, "Bg", new Color(0.02f, 0.05f, 0.06f, 0.94f));
             actionPanel = panel.gameObject;
 
-            actionButton = UiFactory.CreateButton(panel, "Action", "Examine",
+            actionButton = UiFactory.CreateButton(panel, "Action", Localization.T("examine"),
                 () => { System.Action a = pendingAction; if (a != null) a(); },
                 new Color(0.70f, 0.58f, 0.32f, 0.97f), new Vector2(560f, 74f),
                 new Vector2(0f, 32f), new Vector2(0.5f, 0.5f), 30);
 
-            UiFactory.CreateButton(panel, "Back", "Back to room", () => CloseFocus(),
+            UiFactory.CreateButton(panel, "Back", Localization.T("back_room"), () => CloseFocus(),
                 new Color(0.16f, 0.26f, 0.25f, 0.97f), new Vector2(320f, 54f),
                 new Vector2(0f, -52f), new Vector2(0.5f, 0.5f), 24);
             actionPanel.SetActive(false);
@@ -195,7 +195,7 @@ namespace RootedEchoes.Rooms
             if (hintPanel != null) hintPanel.SetActive(false);
             if (actionPanel != null) actionPanel.SetActive(false);
 
-            titleText.text = room.title;
+            titleText.text = Localization.RoomTitle(chapter, roomIndex);
             world.Build(room);
             world.SetDoorOpen(doorUnlocked);
             world.SetObjectDone("hidden", flags[0]);
@@ -208,9 +208,7 @@ namespace RootedEchoes.Rooms
                 : TargetsFromAssembly(room.combinedName);
             world.SetDialTargets(targets);
 
-            SetStatus(doorUnlocked
-                ? "The door stands open. Tap it to step through."
-                : "Look closely. Real objects hidden in the room hold the answer.");
+            SetStatus(Localization.T(doorUnlocked ? "room_open" : "room_look"));
             RefreshUI();
         }
 
@@ -221,7 +219,7 @@ namespace RootedEchoes.Rooms
                 if (focusId != "door" || doorUnlocked) return;
                 world.RotateDial(id[id.Length - 1] - '0');
                 if (world.DialsMatch) UnlockDoor();
-                else SetStatus("A ring clicks into place. Two more still wait.");
+                else SetStatus(Localization.T("ring_click"));
                 return;
             }
 
@@ -234,22 +232,22 @@ namespace RootedEchoes.Rooms
             switch (id)
             {
                 case "hidden":
-                    if (flags[0]) SetStatus("The board is already lifted.");
-                    else Focus("hidden", "Lift the board", () =>
+                    if (flags[0]) SetStatus(Localization.T("board_lifted"));
+                    else Focus("hidden", Localization.T("lift_board"), () =>
                     {
                         flags[0] = true;
                         AddItem(room.hiddenItem);
                         world.SetObjectDone("hidden", true);
-                        SetStatus("You found " + RoomGenerator.ItemName(room.hiddenItem) + ".");
+                        SetStatus(Localization.F("found", Localization.ItemName(room.hiddenItem)));
                         Commit();
                     });
                     break;
 
                 case "sourceA":
-                    if (flags[1]) SetStatus("The drawer is already open.");
+                    if (flags[1]) SetStatus(Localization.T("drawer_open"));
                     else if (room.kind == RoomPuzzleKind.Assembly && selected != room.hiddenItem)
-                        SetStatus("The drawer is jammed. Something small could release it.");
-                    else Focus("sourceA", "Open the drawer", () =>
+                        SetStatus(Localization.T("jammed"));
+                    else Focus("sourceA", Localization.T("open_drawer"), () =>
                     {
                         if (room.kind == RoomPuzzleKind.Assembly)
                         {
@@ -259,31 +257,31 @@ namespace RootedEchoes.Rooms
                         flags[1] = true;
                         AddItem(room.itemA);
                         world.SetObjectDone("sourceA", true);
-                        SetStatus("Inside: " + RoomGenerator.ItemName(room.itemA) + ".");
+                        SetStatus(Localization.F("inside", Localization.ItemName(room.itemA)));
                         Commit();
                     });
                     break;
 
                 case "sourceB":
-                    if (flags[2]) SetStatus("Only dust remains.");
-                    else Focus("sourceB", "Search the shelf", () =>
+                    if (flags[2]) SetStatus(Localization.T("dust"));
+                    else Focus("sourceB", Localization.T("search_shelf"), () =>
                     {
                         flags[2] = true;
                         AddItem(room.itemB);
                         world.SetObjectDone("sourceB", true);
-                        SetStatus("You picked up " + RoomGenerator.ItemName(room.itemB) + ".");
+                        SetStatus(Localization.F("picked", Localization.ItemName(room.itemB)));
                         Commit();
                     });
                     break;
 
                 case "note":
-                    if (flags[3]) SetStatus("The note marks read: " + GlyphLine(room.code) + ".");
-                    else Focus("note", "Read the note", () =>
+                    if (flags[3]) SetStatus(Localization.F("note_marks", GlyphLine(room.code)));
+                    else Focus("note", Localization.T("read_note"), () =>
                     {
                         flags[3] = true;
                         AddItem("note");
                         world.SetObjectDone("note", true);
-                        SetStatus("A note with three marks: " + GlyphLine(room.code) + ".");
+                        SetStatus(Localization.F("note_marks", GlyphLine(room.code)));
                         Commit();
                     });
                     break;
@@ -292,14 +290,14 @@ namespace RootedEchoes.Rooms
                     if (room.kind == RoomPuzzleKind.Code && selected == "note")
                     {
                         Focus("door", string.Empty, null);
-                        SetStatus("Turn the three real rings to match the note: " + GlyphLine(room.code) + ".");
+                        SetStatus(Localization.F("door_dials", GlyphLine(room.code)));
                     }
                     else if (room.kind == RoomPuzzleKind.Assembly && selected == "assembly")
                     {
                         Focus("door", string.Empty, null);
-                        SetStatus("Fit the assembly into the door, then turn the three rings.");
+                        SetStatus(Localization.T("door_fit"));
                     }
-                    else SetStatus("A three-ring mechanism is set into the door.");
+                    else SetStatus(Localization.T("door_socket"));
                     break;
             }
 
@@ -339,8 +337,8 @@ namespace RootedEchoes.Rooms
             flags[5] = true;
             world.SetDoorOpen(true);
             AudioController.Instance?.Tactile("door");
-            SetStatus("The lock gives way. The door is open.");
-            Focus("door", "Enter next room", () => OnSolved?.Invoke());
+            SetStatus(Localization.T("unlocked"));
+            Focus("door", Localization.T("enter_next"), () => OnSolved?.Invoke());
             Commit();
         }
 
@@ -352,12 +350,12 @@ namespace RootedEchoes.Rooms
             if (string.IsNullOrEmpty(selected))
             {
                 selected = item;
-                SetStatus(RoomGenerator.ItemName(item) + " — " + RoomGenerator.ItemDescription(item));
+                SetStatus(Localization.ItemName(item) + " — " + Localization.ItemDescription(item));
             }
             else if (selected == item)
             {
                 selected = null;
-                SetStatus("Nothing selected.");
+                SetStatus(Localization.T("nothing_selected"));
             }
             else if (room.kind == RoomPuzzleKind.Assembly && !flags[4] &&
                      ((selected == room.itemA && item == room.itemB) ||
@@ -368,13 +366,12 @@ namespace RootedEchoes.Rooms
                 selected = null;
                 flags[4] = true;
                 AddItem("assembly");
-                SetStatus("You assembled the " + room.combinedName + ". Use it on the door.");
+                SetStatus(Localization.F("assembled", Localization.ItemName("assembly")));
                 Commit();
             }
             else
             {
-                SetStatus(RoomGenerator.ItemName(selected) + " and " + RoomGenerator.ItemName(item) +
-                          " do not fit together.");
+                SetStatus(Localization.F("no_fit", Localization.ItemName(selected), Localization.ItemName(item)));
             }
             RefreshUI();
             AudioController.Instance?.Tactile("tap");
@@ -384,19 +381,17 @@ namespace RootedEchoes.Rooms
         {
             if (SaveManager.Profile != null && !SaveManager.Profile.settings.hintMode)
             {
-                SetStatus("Hint Mode is turned off in Settings.");
+                SetStatus(Localization.T("hint_off"));
                 return;
             }
 
             string[] hints =
             {
-                "Look at the floor, the drawer and the shelf. In a close-up, objects can be lifted or opened.",
+                Localization.T("hint_general"),
+                room.kind == RoomPuzzleKind.Assembly ? Localization.T("hint_assembly") : Localization.T("hint_code"),
                 room.kind == RoomPuzzleKind.Assembly
-                    ? "Use the small found object on the drawer, then combine the two pieces in your inventory."
-                    : "Read the torn note. Its three marks match the three door rings.",
-                room.kind == RoomPuzzleKind.Assembly
-                    ? "Use the assembly on the door and turn the rings until all three marks match."
-                    : "The ring marks are " + GlyphLine(room.code) + ". Set the door to that order."
+                    ? Localization.T("hint_assembly_final")
+                    : Localization.F("hint_code_final", GlyphLine(room.code))
             };
             int level = Mathf.Clamp(SaveManager.NextHintLevel(chapter, roomIndex), 0, 2);
             hintText.text = hints[level];
@@ -435,7 +430,7 @@ namespace RootedEchoes.Rooms
                 string id = inventory[i];
                 slotIcons[i].sprite = Resources.Load<Sprite>("Art/Items/" + id);
                 slotIcons[i].enabled = slotIcons[i].sprite != null;
-                slotLabels[i].text = RoomGenerator.ItemName(id);
+                slotLabels[i].text = Localization.ItemName(id);
                 Image face = slots[i].targetGraphic as Image;
                 if (face != null)
                     face.color = id == selected

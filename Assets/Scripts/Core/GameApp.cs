@@ -138,7 +138,7 @@ namespace RootedEchoes.Core
             settings.Setup(settingsScreen);
             credits = creditsScreen.gameObject.AddComponent<CreditsController>();
             credits.Setup(creditsScreen);
-            room = roomScreen.gameObject.AddComponent<RoomController>();
+            room = roomScreen.gameObject.AddComponent<RoomController3D>();
             room.Setup(roomScreen);
             overlay = overlayScreen.gameObject.AddComponent<OverlayController>();
             overlay.Setup(overlayScreen);
@@ -185,7 +185,7 @@ namespace RootedEchoes.Core
             loadingBg.raycastTarget = false;
 
             Text heading = UiFactory.CreateText(loadingPanel, "LoadingHeading",
-                "جارٍ تجهيز الغرف...", 40, GameConstants.Gold,
+                Localization.T("loading_heading"), 40, GameConstants.Gold,
                 TextAnchor.MiddleCenter, FontStyle.Bold);
             heading.rectTransform.anchorMin = new Vector2(0.05f, 0.60f);
             heading.rectTransform.anchorMax = new Vector2(0.95f, 0.94f);
@@ -206,12 +206,12 @@ namespace RootedEchoes.Core
             loadingFill.rectTransform.offsetMin = loadingFill.rectTransform.offsetMax = Vector2.zero;
 
             loadingText = UiFactory.CreateText(loadingPanel, "LoadingPercent",
-                "جارٍ التحميل...  0%", 32, GameConstants.Paper);
+                Localization.F("loading") + "  0%", 32, GameConstants.Paper);
             loadingText.rectTransform.anchorMin = new Vector2(0.05f, 0.04f);
             loadingText.rectTransform.anchorMax = new Vector2(0.95f, 0.32f);
             loadingText.rectTransform.offsetMin = loadingText.rectTransform.offsetMax = Vector2.zero;
 
-            UiFactory.CreateButton(titleScreen, "Skip", "اضغط للتخطي", ExitTitleWhenReady,
+            UiFactory.CreateButton(titleScreen, "Skip", Localization.T("skip"), ExitTitleWhenReady,
                 new Color(0.76f, 0.66f, 0.42f, 0.96f), new Vector2(440f, 84f),
                 new Vector2(0f, -125f), new Vector2(0.5f, 0.5f), 34);
 
@@ -252,6 +252,16 @@ namespace RootedEchoes.Core
             chapterSelect.OnChapterSelected = chapter => Go(() => StartChapterImmediate(chapter));
             chapterSelect.OnBack = () => Go(ShowMainImmediate);
             settings.OnBack = () => Go(ShowMainImmediate);
+            settings.OnLanguageChanged = () => Go(() =>
+            {
+                mainMenu.Setup(mainScreen);
+                chapterSelect.Setup(chapterScreen);
+                credits.Setup(creditsScreen);
+                settings.Setup(settingsScreen);
+                overlay.Setup(overlayScreen);
+                RefreshMenus();
+                ShowScreen(settingsScreen);
+            });
             credits.OnBack = () => Go(ShowMainImmediate);
 
             room.OnSolved = OnRoomSolved;
@@ -341,7 +351,7 @@ namespace RootedEchoes.Core
             if (loadingFill != null)
                 loadingFill.rectTransform.anchorMax = new Vector2(progress, 1f);
             if (loadingText != null)
-                loadingText.text = "جارٍ التحميل...  " + Mathf.RoundToInt(progress * 100f) + "%";
+                loadingText.text = Localization.F("loading") + "  " + Mathf.RoundToInt(progress * 100f) + "%";
         }
 
         private void Go(System.Action action)
@@ -357,6 +367,10 @@ namespace RootedEchoes.Core
                 if (rt != null) rt.gameObject.SetActive(rt == screen);
 
             if (screen != overlayScreen && overlay != null) overlay.Hide();
+            bool inRoom = screen == roomScreen;
+            if (room != null) room.SetWorldVisible(inRoom);
+            if (parallax != null) parallax.gameObject.SetActive(!inRoom);
+            if (fullBleed != null) fullBleed.gameObject.SetActive(!inRoom);
         }
 
         private void ShowMainImmediate()

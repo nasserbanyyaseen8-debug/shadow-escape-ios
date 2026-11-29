@@ -38,7 +38,7 @@ namespace RootedEchoes.UI
             body.rectTransform.anchorMax = new Vector2(0.92f, 0.72f);
             body.rectTransform.offsetMin = body.rectTransform.offsetMax = Vector2.zero;
 
-            resume = UiFactory.CreateButton(card.transform, "Resume", "Resume", () => OnResume?.Invoke(),
+            resume = UiFactory.CreateButton(card.transform, "Resume", Localization.T("resume"), () => OnResume?.Invoke(),
                 new Color(0.24f, 0.36f, 0.32f, 0.96f), new Vector2(620f, 92f),
                 new Vector2(0f, 0.22f), new Vector2(0.5f, 0.22f), 34);
 
@@ -46,7 +46,7 @@ namespace RootedEchoes.UI
                 new Color(0.76f, 0.65f, 0.40f, 0.96f), new Vector2(620f, 92f),
                 new Vector2(0f, 0.11f), new Vector2(0.5f, 0.11f), 34);
 
-            menu = UiFactory.CreateButton(card.transform, "Menu", "Menu", () => OnMenu?.Invoke(),
+            menu = UiFactory.CreateButton(card.transform, "Menu", Localization.T("menu"), () => OnMenu?.Invoke(),
                 new Color(0.26f, 0.28f, 0.32f, 0.96f), new Vector2(620f, 92f),
                 new Vector2(0f, 0.05f), new Vector2(0.5f, 0.05f), 34);
 
@@ -73,27 +73,28 @@ namespace RootedEchoes.UI
 
         public void ShowPause(string progress)
         {
-            Configure("PAUSED", "Your journey is saved automatically.\n\n" + progress, string.Empty, true, false);
+            Configure(Localization.T("paused"), Localization.T("saved_progress") + "\n\n" + progress,
+                string.Empty, true, false);
         }
 
         public void ShowStageComplete(int stage, string progress)
         {
-            Configure("ROOM CLEARED", "Room " + (stage + 1) + " is behind you. The next door is open.\n\n" + progress,
-                "Next Room", false, true);
+            Configure(Localization.T("complete"), Localization.F("stage_complete", stage + 1) + "\n\n" + progress,
+                Localization.T("next_room"), false, true);
         }
 
         public void ShowChapterComplete(int chapter, string progress)
         {
-            Configure("CHAPTER " + (chapter + 1) + " COMPLETE",
-                GameConstants.ChapterTitles[chapter] + "\n\nThe sanctuary remembers your patience.\n\n" + progress,
-                "Enter Next Chapter", false, true);
+            Configure(Localization.F("chapter_complete", chapter + 1),
+                Localization.Chapter(chapter) + "\n\n" + Localization.T("saved_progress") + "\n\n" + progress,
+                Localization.T("next_chapter"), false, true);
         }
 
         public void ShowFinale(string progress)
         {
-            Configure("GRAND SYNTHESIS",
-                "All five echoes answer. The garden is awake.\n\nThank you for walking slowly.\n\n" + progress,
-                "Return to Menu", false, true);
+            Configure(Localization.T("finale"),
+                Localization.Chapter(4) + "\n\n" + Localization.T("saved_progress") + "\n\n" + progress,
+                Localization.T("return_menu"), false, true);
         }
 
         public void Hide()
