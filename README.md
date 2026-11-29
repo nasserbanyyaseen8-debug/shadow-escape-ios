@@ -19,7 +19,7 @@ All puzzle mechanics, level layouts, art silhouettes, emblems, shapes, names, UI
 - URP 2D renderer, global 2D light, layered procedural parallax, soft silhouettes, gentle ambient particles, distinct palette per chapter.
 - `SaveManager.cs`, `CampaignManager.cs`, base `PuzzleController.cs`, chapter-specific controllers, `SafeAreaHandler.cs`, `MainMenuController.cs`, `HUDController.cs`, `CreditsController.cs`.
 - `.gitignore` excluding `Library/`, `Temp/`, `Obj/`, `Builds/`, `Logs/`, `UserSettings/`.
-- `.github/workflows/build-ios-ipa.yml` producing a signed standalone `.ipa` artifact.
+- `.github/workflows/build-ios-ipa.yml` producing an **unsigned standalone `.ipa`** artifact, ready for the developer to sign with their own certificate.
 
 ## Chapters
 
@@ -64,23 +64,14 @@ Workflow: `.github/workflows/build-ios-ipa.yml`
 
 - Unity activation/build job uses `game-ci/unity-builder@v4` with `UNITY_LICENSE` **or** `UNITY_EMAIL` + `UNITY_PASSWORD`.
 - Unity builds the Xcode project for `targetPlatform: iOS`.
-- `macos-latest` job imports the signing certificate/profile into a temporary keychain, archives with `xcodebuild`, exports with `xcodebuild -exportArchive`, and uploads the `.ipa` as artifact `RootedEchoes-iOS-IPA`.
+- `macos-latest` job builds the app with `CODE_SIGNING_ALLOWED=NO`, zips `Payload/` into `RootedEchoes-unsigned.ipa`, and uploads it as artifact `RootedEchoes-unsigned-IPA`.
+- No Apple certificate or provisioning profile is needed in CI. Sign the downloaded IPA locally with your own certificate when ready.
 
 Required secrets:
 
 - `UNITY_LICENSE` **or** `UNITY_EMAIL` + `UNITY_PASSWORD`
-- `BUILD_CERTIFICATE_BASE64`
-- `P12_PASSWORD`
-- `MOBILEPROVISION_BASE64`
-- `KEYCHAIN_PASSWORD`
 
-Recommended manual-export secrets:
-
-- `IOS_TEAM_ID`
-- `IOS_PROVISIONING_PROFILE_NAME`
-- `IOS_CODE_SIGN_IDENTITY`
-- `IOS_BUNDLE_ID` (defaults to `com.nasser.shadowescape`)
-- `IOS_EXPORT_METHOD` (`ad-hoc` by default; use `app-store` for App Store Connect)
+No signing secrets are required for this unsigned build.
 
 See `GIT_SETUP.md` for exact `git init`, push, secret, and workflow-run commands.
 

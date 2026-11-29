@@ -59,27 +59,7 @@ gh secret set UNITY_PASSWORD --repo nasserbanyyaseen8-debug/shadow-escape-ios
 
 Do **not** paste passwords into chat, source files, README, or workflow YAML.
 
-Set iOS signing secrets:
-
-```powershell
-gh secret set BUILD_CERTIFICATE_BASE64 --repo nasserbanyyaseen8-debug/shadow-escape-ios
-gh secret set P12_PASSWORD --repo nasserbanyyaseen8-debug/shadow-escape-ios
-gh secret set MOBILEPROVISION_BASE64 --repo nasserbanyyaseen8-debug/shadow-escape-ios
-gh secret set KEYCHAIN_PASSWORD --repo nasserbanyyaseen8-debug/shadow-escape-ios
-
-# Optional but recommended for manual signing/export
-gh secret set IOS_TEAM_ID --repo nasserbanyyaseen8-debug/shadow-escape-ios
-gh secret set IOS_PROVISIONING_PROFILE_NAME --repo nasserbanyyaseen8-debug/shadow-escape-ios
-gh secret set IOS_CODE_SIGN_IDENTITY --repo nasserbanyyaseen8-debug/shadow-escape-ios
-gh secret set IOS_BUNDLE_ID --repo nasserbanyyaseen8-debug/shadow-escape-ios
-```
-
-Generate the two base64 values on macOS or PowerShell:
-
-```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\path\to\cert.p12"))
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\path\to\profile.mobileprovision"))
-```
+No Apple certificate or provisioning profile secrets are needed. The workflow builds an **unsigned IPA**; sign it locally with your own certificate afterward. Only the Unity activation secrets above are required.
 
 ## 3. Trigger the build
 
@@ -88,4 +68,4 @@ gh workflow run build-ios-ipa.yml --repo nasserbanyyaseen8-debug/shadow-escape-i
 gh run watch --repo nasserbanyyaseen8-debug/shadow-escape-ios
 ```
 
-When the run finishes, open the run page and download the artifact named `RootedEchoes-iOS-IPA`. It contains a standalone signed `.ipa`.
+When the run finishes, open the run page and download the artifact named `RootedEchoes-unsigned-IPA`. It contains `RootedEchoes-unsigned.ipa`, ready to be signed with your own certificate.
