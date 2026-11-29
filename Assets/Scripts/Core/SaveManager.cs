@@ -59,7 +59,7 @@ namespace RootedEchoes.Core
     /// <summary>Automatic persistence for chapter, sub-stage, settings and hints.</summary>
     public static class SaveManager
     {
-        private const string Key = "RootedEchoes.Profile.v4";
+        private const string Key = "RootedEchoes.Profile.v5";
 
         public static PlayerProfile Profile { get; private set; }
 

@@ -46,7 +46,7 @@ Open the folder in Unity Hub. On first open Unity imports packages and generated
 3. **Product Name:** `Rooted Echoes`
 4. **Bundle Identifier (iOS):** `com.nasser.shadowescape`
 5. **Version:** `1.0.0`; **Build:** `1`
-6. **Default Orientation:** `Portrait`. Disable landscape autorotation unless you also add landscape layouts.
+6. **Default Orientation:** `Landscape Left` with auto-rotation to `Landscape Right` only. Portrait is disabled; every screen has a landscape layout.
 7. **Fullscreen Mode:** `Full Screen Window` (iOS is native full-screen by default; never use a web wrapper).
 8. **Run In Background:** on (ambient audio continues softly).
 9. **Status Bar:** hidden/black on black so the title screen stays full-bleed. Safe area is handled in code by `SafeAreaHandler.cs`.
@@ -67,7 +67,7 @@ Two workflows produce the same unsigned IPA artifact name, `RootedEchoes-unsigne
 
 Both jobs build with `CODE_SIGNING_ALLOWED=NO`, zip `Payload/` into `RootedEchoes-unsigned.ipa`, and upload it as artifact `RootedEchoes-unsigned-IPA`. No Apple certificate or provisioning profile is needed in CI. Sign the downloaded IPA locally with your own certificate when ready.
 
-The Unity build now carries the full 300-puzzle campaign: each chapter keeps its hand-authored opening stages and `ProceduralPuzzleFactory.cs` deterministically fills it to 60 original stages. All six mechanics, per-stage saves, Continue Journey, progressive hints, Settings, Credits, and the exact Nasser credits are implemented in C#/uGUI. The native SwiftUI implementation remains as a no-license backup with the same 5 × 60 structure.
+The Unity build now carries the full 300-puzzle campaign: each chapter keeps its hand-authored opening stages and `ProceduralPuzzleFactory.cs` deterministically fills it to 60 original stages. Puzzles grow from small opening boards to 6×6 networks with 10–24-step sequences, targeting roughly two hours of continuous play per chapter (about ten hours total). All six mechanics, per-stage saves, Continue Journey, progressive hints, Settings, Credits, and the exact Nasser credits are implemented in C#/uGUI with a landscape-only native layout. The native SwiftUI implementation remains as a no-license backup with the same 5 × 60 structure.
 
 ## Signing the downloaded IPA locally
 

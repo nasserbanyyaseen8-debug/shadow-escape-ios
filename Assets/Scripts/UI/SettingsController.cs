@@ -21,7 +21,7 @@ namespace RootedEchoes.UI
 
             Image card = UiFactory.CreatePanel(root, "SettingsCard", new Color(0.08f, 0.12f, 0.14f, 0.97f));
             card.rectTransform.anchorMin = card.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            card.rectTransform.sizeDelta = new Vector2(880f, 1120f);
+            card.rectTransform.sizeDelta = new Vector2(1180f, 820f);
             card.rectTransform.anchoredPosition = Vector2.zero;
 
             Text title = UiFactory.CreateText(card.transform, "Title", "SETTINGS", 58, GameConstants.Gold,

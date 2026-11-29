@@ -95,31 +95,37 @@ namespace RootedEchoes.Puzzles
 
             int rows = 4;
             int cols = 4;
-            if (stage % 7 == 0)
+            if (stage > 0 && stage % 12 == 0)
             {
-                rows = 3;
-                cols = 3;
-            }
-            else if (stage % 5 == 0)
-            {
+                // A short breather stage every dozen puzzles.
                 rows = 3;
                 cols = 4;
             }
-            else if (stage > 45)
+            else if (stage < 12)
+            {
+                rows = 4;
+                cols = 4;
+            }
+            else if (stage < 40)
             {
                 rows = 5;
                 cols = 5;
             }
+            else
+            {
+                rows = 6;
+                cols = 6;
+            }
 
             int total = rows * cols;
-            int[] statesPerNode = { 3, 4, 5 };
+            int[] statesPerNode = { 4, 5, 6 };
             int states = statesPerNode[(stage + safeChapter) % statesPerNode.Length];
 
             switch (mode)
             {
                 case PuzzleMode.Sequence:
                 {
-                    int count = Math.Min(4 + (stage % 6), total);
+                    int count = Math.Min(10 + (stage % 11), total);
                     int[] answer = DistinctSequence(rows, cols, count, rng.Next());
                     return new PuzzleStage
                     {
@@ -165,7 +171,7 @@ namespace RootedEchoes.Puzzles
 
                 case PuzzleMode.Path:
                 {
-                    int wanted = Math.Min(5 + (stage % 6), total);
+                    int wanted = Math.Min(8 + (stage % 10), total);
                     int[] route = WalkPath(rows, cols, wanted, rng.Next());
                     return new PuzzleStage
                     {
@@ -187,7 +193,7 @@ namespace RootedEchoes.Puzzles
 
                 case PuzzleMode.PhaseNetwork:
                 {
-                    int taps = 3 + (stage % 5);
+                    int taps = 5 + (stage % 7);
                     int[] target = PhaseSolution(rows, cols, states, taps, rng.Next());
                     return new PuzzleStage
                     {
@@ -209,9 +215,9 @@ namespace RootedEchoes.Puzzles
 
                 case PuzzleMode.Memory:
                 {
-                    int count = Math.Min(4 + (stage % 5), total);
+                    int count = Math.Min(8 + (stage % 9), total);
                     int[] answer = DistinctSequence(rows, cols, count, rng.Next());
-                    float reveal = 1.25f + (stage % 5) * 0.12f;
+                    float reveal = 2.4f + (stage % 5) * 0.35f;
                     return new PuzzleStage
                     {
                         title = title,
@@ -232,7 +238,7 @@ namespace RootedEchoes.Puzzles
 
                 default:
                 {
-                    int count = Math.Min(7 + (stage % 6), total);
+                    int count = Math.Min(12 + (stage % 13), total);
                     int[] answer = DistinctSequence(rows, cols, count, rng.Next());
                     return new PuzzleStage
                     {

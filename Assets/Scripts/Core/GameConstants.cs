@@ -16,6 +16,9 @@ namespace RootedEchoes.Core
 
         public const int ChapterCount = 5;
         public const int StagesPerChapter = 60;
+        // Design target: 60 increasingly long stages per chapter ≈ 120 minutes
+        // of continuous play, for roughly ten hours across the five chapters.
+        public const int TargetMinutesPerChapter = 120;
 
         public static readonly string[] ChapterTitles =
         {

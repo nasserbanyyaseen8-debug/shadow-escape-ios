@@ -38,9 +38,11 @@ namespace RootedEchoes.Editor
             plist.root.SetBoolean("UIRequiresFullScreen", true);
 
             var iphoneOrientations = plist.root.CreateArray("UISupportedInterfaceOrientations");
-            iphoneOrientations.AddString("UIInterfaceOrientationPortrait");
+            iphoneOrientations.AddString("UIInterfaceOrientationLandscapeLeft");
+            iphoneOrientations.AddString("UIInterfaceOrientationLandscapeRight");
             var ipadOrientations = plist.root.CreateArray("UISupportedInterfaceOrientations~ipad");
-            ipadOrientations.AddString("UIInterfaceOrientationPortrait");
+            ipadOrientations.AddString("UIInterfaceOrientationLandscapeLeft");
+            ipadOrientations.AddString("UIInterfaceOrientationLandscapeRight");
 
             File.WriteAllText(plistPath, plist.WriteToString());
             Debug.Log("Rooted Echoes: iOS metadata credits Nasser.");

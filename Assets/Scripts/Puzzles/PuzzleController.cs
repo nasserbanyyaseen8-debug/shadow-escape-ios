@@ -42,12 +42,13 @@ namespace RootedEchoes.Puzzles
         private Text statusText;
         private Text hintText;
         private Image hintPanel;
+        private RectTransform boardArea;
         private RectTransform board;
         private GridLayoutGroup grid;
 
         public void Setup(RectTransform root)
         {
-            RectTransform content = UiFactory.Stretch(root, "PuzzleContent", 58f, 190f, 58f, 150f);
+            RectTransform content = UiFactory.Stretch(root, "PuzzleContent", 70f, 140f, 70f, 150f);
 
             RectTransform header = UiFactory.CreateRect(content, "Header",
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -118f), Vector2.zero);
@@ -63,7 +64,7 @@ namespace RootedEchoes.Puzzles
             clueText.rectTransform.anchorMax = new Vector2(1f, 0.48f);
             clueText.rectTransform.offsetMin = clueText.rectTransform.offsetMax = Vector2.zero;
 
-            RectTransform boardArea = UiFactory.Stretch(content, "BoardArea", 28f, 118f, 28f, 110f);
+            boardArea = UiFactory.Stretch(content, "BoardArea", 34f, 104f, 34f, 96f);
             board = UiFactory.Centered(boardArea, "Board", Vector2.zero, Vector2.zero);
             board.anchorMin = Vector2.zero;
             board.anchorMax = Vector2.one;
@@ -104,7 +105,16 @@ namespace RootedEchoes.Puzzles
             completed = false;
 
             grid.constraintCount = stage.cols;
-            float cell = stage.cols >= 5 ? 124f : stage.rows >= 5 ? 140f : 168f;
+
+            // Fit any grid (up to 6x6) inside the landscape board area instead
+            // of assuming a portrait-sized cell.
+            float cell = 92f;
+            if (boardArea != null && boardArea.rect.width > 0f && boardArea.rect.height > 0f)
+            {
+                float byWidth = (boardArea.rect.width - (stage.cols - 1) * grid.spacing.x - 24f) / stage.cols;
+                float byHeight = (boardArea.rect.height - (stage.rows - 1) * grid.spacing.y - 24f) / stage.rows;
+                cell = Mathf.Clamp(Mathf.Min(byWidth, byHeight), 48f, 132f);
+            }
             grid.cellSize = new Vector2(cell, cell);
             BuildNodes();
             LoadState();

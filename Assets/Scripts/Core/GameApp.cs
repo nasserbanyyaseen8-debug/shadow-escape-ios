@@ -163,26 +163,26 @@ namespace RootedEchoes.Core
         {
             UiFactory.CreateImage(titleScreen, "SplashVeil", new Color(0.01f, 0.02f, 0.025f, 0.12f));
 
-            RectTransform area = UiFactory.Centered(titleScreen, "TitleArea", new Vector2(980f, 620f), new Vector2(0f, 120f));
-            Text title = UiFactory.CreateText(area, "Title", "ROOTED ECHOES", 86, GameConstants.Paper,
+            RectTransform area = UiFactory.Centered(titleScreen, "TitleArea", new Vector2(1240f, 430f), new Vector2(0f, 110f));
+            Text title = UiFactory.CreateText(area, "Title", "ROOTED ECHOES", 78, GameConstants.Paper,
                 TextAnchor.MiddleCenter, FontStyle.Bold);
             title.rectTransform.anchorMin = new Vector2(0f, 0.58f);
             title.rectTransform.anchorMax = new Vector2(1f, 1f);
             title.rectTransform.offsetMin = title.rectTransform.offsetMax = Vector2.zero;
 
-            Text subtitle = UiFactory.CreateText(area, "Subtitle", "a quiet puzzle dream", 40, GameConstants.Gold);
+            Text subtitle = UiFactory.CreateText(area, "Subtitle", "a quiet puzzle dream", 36, GameConstants.Gold);
             subtitle.rectTransform.anchorMin = new Vector2(0f, 0.40f);
             subtitle.rectTransform.anchorMax = new Vector2(1f, 0.58f);
             subtitle.rectTransform.offsetMin = subtitle.rectTransform.offsetMax = Vector2.zero;
 
-            Text author = UiFactory.CreateText(area, "Author", "© Nasser", 30, GameConstants.MutedPaper);
+            Text author = UiFactory.CreateText(area, "Author", "© Nasser", 28, GameConstants.MutedPaper);
             author.rectTransform.anchorMin = new Vector2(0f, 0.28f);
             author.rectTransform.anchorMax = new Vector2(1f, 0.40f);
             author.rectTransform.offsetMin = author.rectTransform.offsetMax = Vector2.zero;
 
             UiFactory.CreateButton(titleScreen, "Begin", "Touch to begin", () => Go(ShowMainImmediate),
-                new Color(0.76f, 0.66f, 0.42f, 0.96f), new Vector2(560f, 108f),
-                new Vector2(0f, 0.18f), new Vector2(0.5f, 0.18f), 38);
+                new Color(0.76f, 0.66f, 0.42f, 0.96f), new Vector2(520f, 92f),
+                new Vector2(0f, -300f), new Vector2(0.5f, 0.5f), 36);
         }
 
         private void WireEvents()
