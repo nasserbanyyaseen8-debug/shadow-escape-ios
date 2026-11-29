@@ -31,8 +31,15 @@ namespace RootedEchoes.Editor
             plist.root.SetString("NasserDeveloper", "Nasser");
             plist.root.SetString("NasserCreator", "Nasser");
             plist.root.SetString("NasserDesigner", "Nasser");
+            plist.root.SetString("NasserDesignerCredit", GameConstants.CreditsLine2);
             plist.root.SetString("NasserCredits", GameConstants.CreditsLine1 + " | " + GameConstants.CreditsLine2);
             plist.root.SetString("OriginalityNotice", GameConstants.OriginalityNotice);
+            plist.root.SetBoolean("UIRequiresFullScreen", true);
+
+            var iphoneOrientations = plist.root.CreateArray("UISupportedInterfaceOrientations");
+            iphoneOrientations.AddString("UIInterfaceOrientationPortrait");
+            var ipadOrientations = plist.root.CreateArray("UISupportedInterfaceOrientations~ipad");
+            ipadOrientations.AddString("UIInterfaceOrientationPortrait");
 
             File.WriteAllText(plistPath, plist.WriteToString());
             Debug.Log("Rooted Echoes: iOS metadata credits Nasser.");
