@@ -2,6 +2,7 @@ using System.Collections;
 using RootedEchoes.Core;
 using RootedEchoes.UI;
 using UnityEngine;
+using UnityEngine.Networking;
 
 namespace RootedEchoes.Rooms
 {
@@ -36,6 +37,9 @@ namespace RootedEchoes.Rooms
 
         private Transform doorPivot;
         private Coroutine cameraRoutine;
+        private Coroutine hiResRoutine;
+        private UnityWebRequest hiResRequest;
+        private Texture2D hiResTexture;
         private Vector3 homePosition;
         private Quaternion homeRotation;
         private bool built;
@@ -340,6 +344,51 @@ namespace RootedEchoes.Rooms
             ResetDials();
             doorPivot.localRotation = Quaternion.identity;
             ResetView();
+
+            // High-detail room art is streamed from StreamingAssets only while
+            // that room is open, so the IPA carries HD content without loading
+            // every texture into memory at startup.
+            if (hiResRoutine != null) StopCoroutine(hiResRoutine);
+            hiResRoutine = StartCoroutine(LoadHiRes(room.chapter, room.room));
+        }
+
+        private IEnumerator LoadHiRes(int chapter, int stage)
+        {
+            if (hiResRequest != null)
+            {
+                hiResRequest.Dispose();
+                hiResRequest = null;
+            }
+            if (hiResTexture != null)
+            {
+                Destroy(hiResTexture);
+                hiResTexture = null;
+            }
+
+            string path = Application.streamingAssetsPath + "/HiRes/C" +
+                          (chapter + 1) + "_R" + (stage + 1).ToString("00") + ".png";
+            if (!path.StartsWith("file://")) path = "file://" + path;
+
+            using (UnityWebRequest request = UnityWebRequestTexture.GetTexture(path))
+            {
+                hiResRequest = request;
+                yield return request.SendWebRequest();
+                if (request.result == UnityWebRequest.Result.Success)
+                {
+                    Texture2D texture = DownloadHandlerTexture.GetContent(request);
+                    if (texture != null)
+                    {
+                        hiResTexture = texture;
+                        if (wallMat != null)
+                        {
+                            wallMat.SetTexture("_BaseMap", texture);
+                            wallMat.mainTexture = texture;
+                        }
+                    }
+                }
+                if (hiResRequest == request) hiResRequest = null;
+            }
+            hiResRoutine = null;
         }
 
         private void AddLight(string name, Vector3 pos, Color color, float intensity, float range)

@@ -19,7 +19,8 @@ Every 3D mesh, material, texture, dial, room layout, puzzle solution, name, UI l
 - Inventory with selectable slots, item names and descriptions; "tap item, then tap another" assembly.
 - Three levels of progressive hints per room, non-spoiling until the final level.
 - Native landscape UI: main menu, chapter select, settings, credits, pause / room-complete / chapter-complete / finale overlays.
-- Animated title splash with an Arabic loading indicator; main menu appears in ~4 seconds, hard 14-second cap, tap to skip.
+- No intro video or loading splash: the native main menu is the first frame shown. Audio and atmosphere start only after the menu is interactive.
+- Optional 2560×1440 original room art streams from `StreamingAssets/HiRes` while a room is open, keeping startup light while the IPA carries full HD content.
 - `SafeAreaHandler.cs` keeps UI inside the notch / Dynamic Island / rounded corners while artwork stays full-bleed.
 - Original audio: menu loop, five chapter loops, ambience loop and tactile one-shot effects.
 - Per-room save/load, Continue Journey, chapter unlock progression.
@@ -42,7 +43,7 @@ Open the folder in Unity Hub. To build manually choose **Rooted Echoes → Build
 
 ## GitHub Actions
 
-`.github/workflows/build-ios-ipa.yml` is the primary Unity/C# build. It uses GameCI `v6` / CLI `v0.1.77` with Personal licensing via `UNITY_EMAIL` + `UNITY_PASSWORD`, then packages the Xcode output **unsigned** on `macos-latest` into `RootedEchoes-unsigned.ipa` (artifact `RootedEchoes-unsigned-IPA`). No Apple certificate or provisioning profile is uploaded. A legacy SwiftUI workflow remains as a no-license backup.
+`.github/workflows/build-ios-ipa.yml` is the primary Unity/C# build. It uses GameCI `v6` / CLI `v0.1.77` with Personal licensing via `UNITY_EMAIL` + `UNITY_PASSWORD`, then packages the Xcode output **unsigned** on `macos-latest` into `HiddenRooms-by-Nasser-unsigned.ipa` (artifact `RootedEchoes-unsigned-IPA`). No Apple certificate or provisioning profile is uploaded. A legacy SwiftUI workflow remains as a no-license backup.
 
 ## Signing the downloaded IPA locally
 
@@ -51,10 +52,10 @@ On a Mac:
 ```bash
 chmod +x Scripts/sign-ipa.sh
 ./Scripts/sign-ipa.sh \
-  Builds/RootedEchoes-unsigned.ipa \
+  Builds/HiddenRooms-by-Nasser-unsigned.ipa \
   "iPhone Distribution: Your Name or Team" \
   /path/to/your.mobileprovision \
-  Builds/RootedEchoes-signed.ipa
+  Builds/HiddenRooms-by-Nasser-signed.ipa
 ```
 
 You can also open the `.ipa` in Xcode Organizer (**Window → Organizer → Distribute App**) and sign with your own team. Bundle ID: `com.nasser.shadowescape`.

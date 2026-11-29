@@ -217,7 +217,7 @@ namespace RootedEchoes.Editor
             camera.nearClipPlane = 0.05f;
             camera.farClipPlane = 100f;
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = GameConstants.DeepInk;
+            camera.backgroundColor = new Color(0.01f, 0.015f, 0.02f, 1f);
             cameraGo.AddComponent<AudioListener>();
             // 3D meshes receive pointer events through this raycaster.
             cameraGo.AddComponent<PhysicsRaycaster>();
@@ -241,7 +241,7 @@ namespace RootedEchoes.Editor
             PlayerSettings.companyName = GameConstants.Company;
             PlayerSettings.productName = GameConstants.Product;
             PlayerSettings.bundleVersion = "1.0.0";
-            PlayerSettings.iOS.buildNumber = "8";
+            PlayerSettings.iOS.buildNumber = "9";
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, GameConstants.BundleId);
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, GameConstants.BundleId);
 

@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using RootedEchoes.Art;
 using RootedEchoes.Rooms;
 using RootedEchoes.UI;
@@ -11,9 +10,8 @@ using UnityEngine.UI;
 namespace RootedEchoes.Core
 {
     /// <summary>
-    /// Single-scene coordinator for the first-person room adventure. It builds
-    /// the native UI, the animated title splash, all menus and the room view,
-    /// then routes chapter / room / overlay transitions.
+    /// Single-scene coordinator. The main menu is the very first thing shown:
+    /// there is no intro video, no animated splash and no loading gate.
     /// </summary>
     public sealed class GameApp : MonoBehaviour
     {
@@ -30,7 +28,6 @@ namespace RootedEchoes.Core
         private ParallaxBackground parallax;
         private AmbientParticles particles;
 
-        private RectTransform titleScreen;
         private RectTransform mainScreen;
         private RectTransform chapterScreen;
         private RectTransform settingsScreen;
@@ -47,14 +44,6 @@ namespace RootedEchoes.Core
         private OverlayController overlay;
 
         private NextAction nextAction;
-        private Image loadingFill;
-        private Text loadingText;
-        private bool titleExitStarted;
-        private float appStartTime;
-
-        // The animated splash stays, but the menu is guaranteed within 9 seconds.
-        private const float MinSplashSeconds = 3.4f;
-        private const float MaxSplashSeconds = 9f;
 
         private void Awake()
         {
@@ -65,40 +54,64 @@ namespace RootedEchoes.Core
             }
 
             Instance = this;
-            appStartTime = Time.unscaledTime;
             Application.targetFrameRate = 60;
-            SaveManager.Load();
-            campaign = new CampaignManager();
-            campaign.LoadLastPosition();
 
-            // A single failing subsystem must never leave the player staring at
-            // a green camera clear colour while music loops forever.
-            try { AudioController.Create(gameObject).ApplySettings(SaveManager.Profile.settings); }
+            try
+            {
+                SaveManager.Load();
+                campaign = new CampaignManager();
+                campaign.LoadLastPosition();
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
+            if (campaign == null) campaign = new CampaignManager();
+
+            // Menu first. Audio and atmosphere are optional extras that start
+            // only after the player can already see and tap the real UI.
+            try
+            {
+                BuildCanvas();
+                BuildScreens();
+                WireEvents();
+                if (fader != null) fader.ShowImmediately();
+                ShowMainImmediate();
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                ShowEmergency(e);
+                return;
+            }
+
+            try
+            {
+                AudioController.Create(gameObject).ApplySettings(SaveManager.Profile.settings);
+                AudioController.Instance?.SetMusicMenu();
+            }
             catch (Exception e) { Debug.LogException(e); }
-            try { BuildCanvas(); }
+
+            try
+            {
+                BuildWorld();
+                if (parallax != null) parallax.SetMenuArtwork();
+            }
             catch (Exception e) { Debug.LogException(e); }
-            try { BuildWorld(); }
-            catch (Exception e) { Debug.LogException(e); }
-            try { BuildScreens(); }
-            catch (Exception e) { Debug.LogException(e); }
-            try { WireEvents(); }
-            catch (Exception e) { Debug.LogException(e); }
-            ShowTitleScreen();
         }
 
         private void BuildCanvas()
         {
             canvas = UiFactory.CreateCanvas("NativeCanvas");
 
-            // uGUI buttons need an EventSystem; without it no tap ever fires.
             if (FindFirstObjectByType<EventSystem>() == null)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
 
             fullBleed = UiFactory.Stretch(canvas.transform, "FullBleedArtwork");
             artworkBackground = UiFactory.CreateImage(fullBleed, "AtmosphereVeil",
-                new Color(1f, 1f, 1f, 0.14f));
+                new Color(1f, 1f, 1f, 0.10f));
             artworkBackground.sprite = ProceduralArtFactory.Gradient("veil",
-                new Color(0.06f, 0.12f, 0.12f, 1f), GameConstants.DeepInk);
+                new Color(0.02f, 0.025f, 0.03f, 1f), GameConstants.DeepInk);
 
             safeRoot = UiFactory.Stretch(canvas.transform, "SafeAreaRoot");
             safeRoot.gameObject.AddComponent<SafeAreaHandler>();
@@ -130,7 +143,6 @@ namespace RootedEchoes.Core
 
         private void BuildScreens()
         {
-            titleScreen = CreateScreen("TitleScreen");
             mainScreen = CreateScreen("MainMenuScreen");
             chapterScreen = CreateScreen("ChapterSelectScreen");
             settingsScreen = CreateScreen("SettingsScreen");
@@ -138,7 +150,6 @@ namespace RootedEchoes.Core
             roomScreen = CreateScreen("RoomScreen");
             overlayScreen = CreateScreen("OverlayScreen");
 
-            BuildTitle();
             mainMenu = mainScreen.gameObject.AddComponent<MainMenuController>();
             mainMenu.Setup(mainScreen);
             chapterSelect = chapterScreen.gameObject.AddComponent<ChapterSelectController>();
@@ -147,8 +158,9 @@ namespace RootedEchoes.Core
             settings.Setup(settingsScreen);
             credits = creditsScreen.gameObject.AddComponent<CreditsController>();
             credits.Setup(creditsScreen);
-            // RoomWorld3D is built lazily on first entry: heavy 3D materials
-            // can never delay the splash or trap the player on it.
+
+            // The 3D world is created lazily on first room entry so it can
+            // never delay or replace the main menu.
             overlay = overlayScreen.gameObject.AddComponent<OverlayController>();
             overlay.Setup(overlayScreen);
         }
@@ -156,81 +168,6 @@ namespace RootedEchoes.Core
         private RectTransform CreateScreen(string name)
         {
             return UiFactory.Stretch(safeRoot, name);
-        }
-
-        private void BuildTitle()
-        {
-            Image veil = UiFactory.CreateImage(titleScreen, "SplashVeil",
-                new Color(0.015f, 0.03f, 0.035f, 0.52f));
-            veil.raycastTarget = false;
-
-            RectTransform area = UiFactory.Centered(titleScreen, "TitleArea",
-                new Vector2(1240f, 460f), new Vector2(0f, 255f));
-            Text title = UiFactory.CreateText(area, "Title", "HIDDEN ROOMS", 78, GameConstants.Paper,
-                TextAnchor.MiddleCenter, FontStyle.Bold);
-            title.rectTransform.anchorMin = new Vector2(0f, 0.64f);
-            title.rectTransform.anchorMax = new Vector2(1f, 1f);
-            title.rectTransform.offsetMin = title.rectTransform.offsetMax = Vector2.zero;
-
-            Text arabic = UiFactory.CreateText(area, "ArabicTitle", "الغرف المخفية", 48, GameConstants.Gold);
-            arabic.rectTransform.anchorMin = new Vector2(0f, 0.44f);
-            arabic.rectTransform.anchorMax = new Vector2(1f, 0.64f);
-            arabic.rectTransform.offsetMin = arabic.rectTransform.offsetMax = Vector2.zero;
-
-            Text subtitle = UiFactory.CreateText(area, "Subtitle", "a first-person puzzle journey", 32, GameConstants.Paper);
-            subtitle.rectTransform.anchorMin = new Vector2(0f, 0.27f);
-            subtitle.rectTransform.anchorMax = new Vector2(1f, 0.44f);
-            subtitle.rectTransform.offsetMin = subtitle.rectTransform.offsetMax = Vector2.zero;
-
-            Text author = UiFactory.CreateText(area, "Author", "© Nasser", 26, GameConstants.MutedPaper);
-            author.rectTransform.anchorMin = new Vector2(0f, 0.12f);
-            author.rectTransform.anchorMax = new Vector2(1f, 0.27f);
-            author.rectTransform.offsetMin = author.rectTransform.offsetMax = Vector2.zero;
-
-            RectTransform loadingPanel = UiFactory.Centered(titleScreen, "LoadingPanel",
-                new Vector2(1060f, 240f), new Vector2(0f, -335f));
-            Image loadingBg = UiFactory.CreatePanel(loadingPanel, "LoadingPanelBg",
-                new Color(0.015f, 0.045f, 0.05f, 0.94f), 28f);
-            loadingBg.raycastTarget = false;
-
-            Text heading = UiFactory.CreateText(loadingPanel, "LoadingHeading",
-                Localization.T("loading_heading"), 40, GameConstants.Gold,
-                TextAnchor.MiddleCenter, FontStyle.Bold);
-            heading.rectTransform.anchorMin = new Vector2(0.05f, 0.60f);
-            heading.rectTransform.anchorMax = new Vector2(0.95f, 0.94f);
-            heading.rectTransform.offsetMin = heading.rectTransform.offsetMax = Vector2.zero;
-
-            RectTransform track = UiFactory.CreateRect(loadingPanel, "LoadingTrack",
-                new Vector2(0.08f, 0.33f), new Vector2(0.92f, 0.56f), Vector2.zero, Vector2.zero);
-            Image trackImage = UiFactory.CreateImage(track, "Background",
-                new Color(0.01f, 0.02f, 0.025f, 0.96f),
-                ProceduralArtFactory.RoundedRect("loading-track", Color.white, 96, 10f), false);
-            trackImage.type = Image.Type.Sliced;
-
-            loadingFill = UiFactory.CreateImage(track, "Fill", GameConstants.Gold,
-                ProceduralArtFactory.RoundedRect("loading-fill", Color.white, 96, 10f), false);
-            loadingFill.type = Image.Type.Sliced;
-            loadingFill.rectTransform.anchorMin = Vector2.zero;
-            loadingFill.rectTransform.anchorMax = new Vector2(0f, 1f);
-            loadingFill.rectTransform.offsetMin = loadingFill.rectTransform.offsetMax = Vector2.zero;
-
-            loadingText = UiFactory.CreateText(loadingPanel, "LoadingPercent",
-                Localization.F("loading") + "  0%", 32, GameConstants.Paper);
-            loadingText.rectTransform.anchorMin = new Vector2(0.05f, 0.04f);
-            loadingText.rectTransform.anchorMax = new Vector2(0.95f, 0.32f);
-            loadingText.rectTransform.offsetMin = loadingText.rectTransform.offsetMax = Vector2.zero;
-
-            UiFactory.CreateButton(titleScreen, "Skip", Localization.T("skip"), ExitTitleWhenReady,
-                new Color(0.76f, 0.66f, 0.42f, 0.96f), new Vector2(440f, 84f),
-                new Vector2(0f, -125f), new Vector2(0.5f, 0.5f), 34);
-
-            RectTransform tapArea = UiFactory.Stretch(titleScreen, "TapAnywhere");
-            Image tapSurface = UiFactory.CreateImage(tapArea, "TapSurface",
-                new Color(1f, 1f, 1f, 0f), null, true);
-            Button tapButton = tapArea.gameObject.AddComponent<Button>();
-            tapButton.targetGraphic = tapSurface;
-            tapButton.onClick.AddListener(ExitTitleWhenReady);
-            tapArea.SetAsFirstSibling();
         }
 
         private void WireEvents()
@@ -294,88 +231,73 @@ namespace RootedEchoes.Core
             });
         }
 
-        private void ShowTitleScreen()
+        /// <summary>Visible last resort if even the menu build fails.</summary>
+        private void ShowEmergency(Exception error)
         {
-            titleExitStarted = false;
-            if (titleScreen == null)
+            try
             {
-                titleExitStarted = true;
-                if (fader != null) fader.ShowImmediately();
-                ShowMainImmediate();
-                return;
+                if (FindFirstObjectByType<EventSystem>() == null)
+                    new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+
+                GameObject go = new GameObject("EmergencyUI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+                Canvas c = go.GetComponent<Canvas>();
+                c.renderMode = RenderMode.ScreenSpaceOverlay;
+                c.sortingOrder = 9999;
+                CanvasScaler scaler = go.GetComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920f, 1080f);
+                scaler.matchWidthOrHeight = 0.5f;
+
+                GameObject panel = new GameObject("Panel", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                panel.transform.SetParent(go.transform, false);
+                RectTransform prt = panel.GetComponent<RectTransform>();
+                prt.anchorMin = Vector2.zero;
+                prt.anchorMax = Vector2.one;
+                prt.offsetMin = prt.offsetMax = Vector2.zero;
+                panel.GetComponent<Image>().color = new Color(0.015f, 0.02f, 0.025f, 0.99f);
+
+                GameObject textGo = new GameObject("Message", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+                textGo.transform.SetParent(panel.transform, false);
+                RectTransform trt = textGo.GetComponent<RectTransform>();
+                trt.anchorMin = new Vector2(0.06f, 0.24f);
+                trt.anchorMax = new Vector2(0.94f, 0.88f);
+                trt.offsetMin = trt.offsetMax = Vector2.zero;
+                Text text = textGo.GetComponent<Text>();
+                text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                text.fontSize = 34;
+                text.color = GameConstants.Paper;
+                text.alignment = TextAnchor.MiddleCenter;
+                text.text = "تعذّر فتح القائمة. اضغط للمحاولة.\n" +
+                            (error == null ? string.Empty : error.Message);
+
+                GameObject btnGo = new GameObject("Retry", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+                btnGo.transform.SetParent(panel.transform, false);
+                RectTransform brt = btnGo.GetComponent<RectTransform>();
+                brt.anchorMin = brt.anchorMax = new Vector2(0.5f, 0.12f);
+                brt.sizeDelta = new Vector2(620f, 110f);
+                Image bimg = btnGo.GetComponent<Image>();
+                bimg.color = GameConstants.Gold;
+                Button button = btnGo.GetComponent<Button>();
+                button.targetGraphic = bimg;
+                button.onClick.AddListener(() =>
+                {
+                    go.SetActive(false);
+                    try { ShowMainImmediate(); }
+                    catch (Exception retry)
+                    {
+                        Debug.LogException(retry);
+                        go.SetActive(true);
+                        text.text = "أعد تشغيل التطبيق.\n" + retry.Message;
+                    }
+                });
             }
-            if (parallax != null) parallax.SetMenuArtwork();
-            AudioController.Instance?.SetMusicMenu();
-            SetLoadingProgress(0f);
-            ShowScreen(titleScreen);
-            fader.FadeIn(0.6f);
-            StartCoroutine(LoadingRoutine());
-            StartCoroutine(LoadingWatchdog());
-        }
-
-        private IEnumerator LoadingRoutine()
-        {
-            float start = Time.unscaledTime;
-            yield return null;
-            SetLoadingProgress(0.22f);
-            ArtLibrary.Title();
-            yield return null;
-
-            SetLoadingProgress(0.48f);
-            for (int i = 0; i < GameConstants.ChapterCount; i++)
-                ArtLibrary.Chapter(i);
-            yield return null;
-
-            SetLoadingProgress(0.72f);
-            yield return null;
-
-            float elapsed = Time.unscaledTime - start;
-            if (elapsed < MinSplashSeconds)
-                yield return new WaitForSecondsRealtime(MinSplashSeconds - elapsed);
-
-            SetLoadingProgress(1f);
-            yield return new WaitForSecondsRealtime(0.2f);
-            ExitTitleWhenReady();
-        }
-
-        private IEnumerator LoadingWatchdog()
-        {
-            float start = Time.unscaledTime;
-            while (!titleExitStarted && Time.unscaledTime - start < MaxSplashSeconds)
-                yield return null;
-
-            if (!titleExitStarted)
+            catch (Exception e)
             {
-                SetLoadingProgress(1f);
-                ExitTitleWhenReady();
+                Debug.LogException(e);
             }
         }
 
-        private void ExitTitleWhenReady()
-        {
-            if (titleExitStarted) return;
-            titleExitStarted = true;
-
-            // Never rely on a fade coroutine for the escape hatch.
-            if (Time.unscaledTime - appStartTime >= MaxSplashSeconds)
-            {
-                if (fader != null) fader.ShowImmediately();
-                ShowMainImmediate();
-                return;
-            }
-            Go(ShowMainImmediate);
-        }
-
-        private void SetLoadingProgress(float value)
-        {
-            float progress = Mathf.Clamp01(value);
-            if (loadingFill != null)
-                loadingFill.rectTransform.anchorMax = new Vector2(progress, 1f);
-            if (loadingText != null)
-                loadingText.text = Localization.F("loading") + "  " + Mathf.RoundToInt(progress * 100f) + "%";
-        }
-
-        private void Go(System.Action action)
+        private void Go(Action action)
         {
             if (fader == null) action();
             else fader.Transition(action);
@@ -383,7 +305,7 @@ namespace RootedEchoes.Core
 
         private void ShowScreen(RectTransform screen)
         {
-            RectTransform[] all = { titleScreen, mainScreen, chapterScreen, settingsScreen, creditsScreen, roomScreen };
+            RectTransform[] all = { mainScreen, chapterScreen, settingsScreen, creditsScreen, roomScreen };
             foreach (RectTransform rt in all)
                 if (rt != null) rt.gameObject.SetActive(rt == screen);
 
@@ -398,7 +320,7 @@ namespace RootedEchoes.Core
         {
             if (parallax != null) parallax.SetMenuArtwork();
             AudioController.Instance?.SetMusicMenu();
-            SetVeilTint(Color.white, 0.14f);
+            SetVeilTint(Color.white, 0.10f);
             RefreshMenus();
             ShowScreen(mainScreen);
         }
@@ -466,7 +388,7 @@ namespace RootedEchoes.Core
             if (parallax != null) parallax.SetPalette(chapter);
             if (particles != null) particles.SetPalette(chapter);
             Color accent = GameConstants.ChapterPalettes[Mathf.Clamp(chapter, 0, GameConstants.ChapterCount - 1)];
-            SetVeilTint(accent, 0.17f);
+            SetVeilTint(accent, 0.13f);
         }
 
         private void OnRoomSolved()
@@ -491,17 +413,6 @@ namespace RootedEchoes.Core
             {
                 nextAction = NextAction.NextRoom;
                 overlay.ShowStageComplete(solvedRoom, progress);
-            }
-        }
-
-        /// <summary>Independent failsafe for the animated splash.</summary>
-        private void Update()
-        {
-            if (!titleExitStarted && titleScreen != null && titleScreen.gameObject.activeSelf &&
-                Time.unscaledTime - appStartTime >= MaxSplashSeconds)
-            {
-                SetLoadingProgress(1f);
-                ExitTitleWhenReady();
             }
         }
 

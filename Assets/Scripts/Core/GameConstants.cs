@@ -32,11 +32,11 @@ namespace RootedEchoes.Core
         // One distinct palette per chapter. Used by UI, parallax, particles and puzzle nodes.
         public static readonly Color[] ChapterPalettes =
         {
-            new Color(0.16f, 0.34f, 0.29f, 1f),
+            new Color(0.32f, 0.25f, 0.15f, 1f),
             new Color(0.13f, 0.26f, 0.42f, 1f),
             new Color(0.34f, 0.19f, 0.42f, 1f),
             new Color(0.42f, 0.24f, 0.15f, 1f),
-            new Color(0.14f, 0.38f, 0.36f, 1f)
+            new Color(0.18f, 0.20f, 0.30f, 1f)
         };
 
         public static readonly Color DeepInk = new Color(0.035f, 0.048f, 0.058f, 1f);
