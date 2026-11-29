@@ -1,6 +1,7 @@
 using System.IO;
 using RootedEchoes.Core;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.Callbacks;
 using UnityEditor.iOS.Xcode;
