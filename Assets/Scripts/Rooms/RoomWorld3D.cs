@@ -367,7 +367,7 @@ namespace RootedEchoes.Rooms
 
             string path = Application.streamingAssetsPath + "/HiRes/C" +
                           (chapter + 1) + "_R" + (stage + 1).ToString("00") + ".png";
-            if (!path.StartsWith("file://")) path = "file://" + path;
+            if (!path.StartsWith("file://")) path = new System.Uri(path).AbsoluteUri;
 
             using (UnityWebRequest request = UnityWebRequestTexture.GetTexture(path))
             {
