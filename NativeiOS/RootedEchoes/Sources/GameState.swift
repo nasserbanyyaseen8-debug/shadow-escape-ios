@@ -14,20 +14,20 @@ struct Profile: Codable {
     var lastStage: Int = 0
     var completedAll: Bool = false
     var chapterCompleted: [Bool] = [Bool](repeating: false, count: 5)
-    var stageCompleted: [Bool] = [Bool](repeating: false, count: 30)
-    var stageStates: [String] = [String](repeating: "", count: 30)
-    var hintLevels: [Int] = [Int](repeating: 0, count: 30)
+    var stageCompleted: [Bool] = [Bool](repeating: false, count: CampaignData.totalPuzzles)
+    var stageStates: [String] = [String](repeating: "", count: CampaignData.totalPuzzles)
+    var hintLevels: [Int] = [Int](repeating: 0, count: CampaignData.totalPuzzles)
     var moves: Int = 0
     var hintCount: Int = 0
     var settings: SettingsData = SettingsData()
 
     mutating func normalize() {
         if chapterCompleted.count != 5 { chapterCompleted = [Bool](repeating: false, count: 5) }
-        if stageCompleted.count != 30 { stageCompleted = [Bool](repeating: false, count: 30) }
-        if stageStates.count != 30 { stageStates = [String](repeating: "", count: 30) }
-        if hintLevels.count != 30 { hintLevels = [Int](repeating: 0, count: 30) }
+        if stageCompleted.count != CampaignData.totalPuzzles { stageCompleted = [Bool](repeating: false, count: CampaignData.totalPuzzles) }
+        if stageStates.count != CampaignData.totalPuzzles { stageStates = [String](repeating: "", count: CampaignData.totalPuzzles) }
+        if hintLevels.count != CampaignData.totalPuzzles { hintLevels = [Int](repeating: 0, count: CampaignData.totalPuzzles) }
         lastChapter = min(max(lastChapter, 0), 4)
-        lastStage = min(max(lastStage, 0), 5)
+        lastStage = min(max(lastStage, 0), CampaignData.stagesPerChapter - 1)
     }
 }
 
@@ -60,7 +60,7 @@ struct RuntimeState {
 }
 
 final class GameState: ObservableObject {
-    private let saveKey = "RootedEchoes.Profile.v3"
+    private let saveKey = "RootedEchoes.Profile.v4"
 
     @Published var screen: AppScreen = .title
     @Published var chapter: Int = 0
@@ -76,16 +76,16 @@ final class GameState: ObservableObject {
         load()
     }
 
-    private func index(_ c: Int, _ s: Int) -> Int { c * 6 + s }
+    private func index(_ c: Int, _ s: Int) -> Int { c * CampaignData.stagesPerChapter + s }
 
     var currentStage: PuzzleStage {
-        CampaignData.chapters[min(max(chapter, 0), 4)][min(max(stage, 0), 5)]
+        CampaignData.chapters[min(max(chapter, 0), 4)][min(max(stage, 0), CampaignData.stagesPerChapter - 1)]
     }
 
     var paletteIndex: Int { chapter }
 
     var progressLabel: String {
-        "\(profile.stageCompleted.filter { $0 }.count) / 30 puzzles"
+        "\(profile.stageCompleted.filter { $0 }.count) / \(CampaignData.totalPuzzles) puzzles"
     }
 
     func hasJourney() -> Bool {
@@ -294,7 +294,7 @@ final class GameState: ObservableObject {
         let solvedChapter = chapter
         let solvedStage = stage
         profile.stageCompleted[index(solvedChapter, solvedStage)] = true
-        let finished = solvedStage == 5
+        let finished = solvedStage == CampaignData.stagesPerChapter - 1
 
         if finished {
             profile.chapterCompleted[solvedChapter] = true

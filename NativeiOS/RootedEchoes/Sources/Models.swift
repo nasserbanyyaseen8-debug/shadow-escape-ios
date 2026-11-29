@@ -77,7 +77,194 @@ private func synth(_ title: String, _ clue: String, _ rows: Int, _ cols: Int,
                 stateCount: 4, solution: solution, path: [], hints: hints)
 }
 
+// MARK: - Deterministic generator for the extended campaign
+
+private struct SeededRandom {
+    var seed: UInt64
+
+    mutating func next() -> UInt64 {
+        seed = seed &* 6364136223846793005 &+ 1442695040888963407
+        return seed >> 33
+    }
+
+    mutating func int(_ upper: Int) -> Int {
+        guard upper > 0 else { return 0 }
+        return Int(next() % UInt64(upper))
+    }
+}
+
+private func listText(_ values: [Int]) -> String {
+    values.map { String($0 + 1) }.joined(separator: ", ")
+}
+
+private func patternText(_ values: [Int], _ cols: Int) -> String {
+    guard cols > 0 else { return "" }
+    var rowsText: [String] = []
+    var i = 0
+    while i < values.count {
+        let end = min(i + cols, values.count)
+        rowsText.append(values[i..<end].map(String.init).joined(separator: ""))
+        i = end
+    }
+    return rowsText.joined(separator: " / ")
+}
+
+private func distinctSequence(rows: Int, cols: Int, count: Int, seed: UInt64) -> [Int] {
+    var rng = SeededRandom(seed: seed)
+    let total = rows * cols
+    var used = Set<Int>()
+    var out: [Int] = []
+    while out.count < min(count, total) {
+        let i = rng.int(total)
+        if used.insert(i).inserted { out.append(i) }
+    }
+    return out
+}
+
+private func rotatePhase(_ values: inout [Int], _ i: Int, _ rows: Int, _ cols: Int, _ states: Int) {
+    let r = i / cols
+    let c = i % cols
+    values[i] = (values[i] + 1) % states
+    if c + 1 < cols { values[i + 1] = (values[i + 1] + 1) % states }
+    if r + 1 < rows { values[i + cols] = (values[i + cols] + 1) % states }
+}
+
+private func phaseSolution(rows: Int, cols: Int, states: Int, taps: Int, seed: UInt64) -> [Int] {
+    var rng = SeededRandom(seed: seed)
+    var values = [Int](repeating: 0, count: rows * cols)
+    for _ in 0..<taps {
+        rotatePhase(&values, rng.int(values.count), rows, cols, states)
+    }
+    if values.allSatisfy({ $0 == 0 }) {
+        rotatePhase(&values, rng.int(values.count), rows, cols, states)
+    }
+    return values
+}
+
+private func walkPath(rows: Int, cols: Int, length: Int, seed: UInt64) -> [Int] {
+    var rng = SeededRandom(seed: seed)
+    let total = rows * cols
+    let start = rng.int(total)
+    var route = [start]
+    var used = Set<Int>([start])
+
+    while route.count < min(length, total) {
+        let current = route[route.count - 1]
+        let r = current / cols
+        let c = current % cols
+        var neighbours: [Int] = []
+        if c > 0 { neighbours.append(current - 1) }
+        if c + 1 < cols { neighbours.append(current + 1) }
+        if r > 0 { neighbours.append(current - cols) }
+        if r + 1 < rows { neighbours.append(current + cols) }
+        let available = neighbours.filter { !used.contains($0) }
+        if available.isEmpty { break }
+        let next = available[rng.int(available.count)]
+        route.append(next)
+        used.insert(next)
+    }
+    return route
+}
+
+private let generatedNouns = [
+    ["Root", "Echo", "Mirror", "Thread", "Gate", "Bark", "Seed", "Grove", "Ring", "Hollow", "Glow", "Bloom"],
+    ["Tide", "Current", "Sluice", "Stone", "Resonance", "Chime", "Wave", "Pool", "Reed", "Basin", "Foam", "Harbor"],
+    ["Twilight", "Glyph", "Shadow", "Seam", "Lattice", "Constellation", "Dial", "Mark", "Shade", "Silver", "Moon", "Star"],
+    ["Branch", "Canopy", "Loom", "Season", "Temporal", "Fracture", "Weave", "Spindle", "Pattern", "Cycle", "Fiber", "Turn"],
+    ["Sanctum", "Heart", "Final", "Synthesis", "Sanctuary", "Crown", "Rootway", "Halo", "Vault", "Beacon", "Garden", "Key"]
+]
+
+private let generatedFlavors = [
+    ["morning root", "quiet beam", "old bark", "first light", "hidden seam"],
+    ["slow tide", "deep current", "stone song", "low basin", "silver foam"],
+    ["twilight mark", "astral glyph", "shadow seam", "moon dial", "quiet star"],
+    ["fractured branch", "temporal loom", "woven season", "patient cycle", "living fiber"],
+    ["final sanctuary", "temporal heart", "last rootway", "quiet halo", "grand key"]
+]
+
+private func generatedStage(chapter c: Int, stage s: Int) -> PuzzleStage {
+    var rng = SeededRandom(seed: UInt64(c + 1) * 1_000_003 + UInt64(s + 1) * 97)
+    let nouns = generatedNouns[c]
+    let title = "\(nouns[s % nouns.count]) \(c + 1).\(s + 1)"
+    let flavor = generatedFlavors[c][s % generatedFlavors[c].count]
+    let modeOrder: [PuzzleMode] = [.sequence, .cycle, .path, .phase, .memory, .synthesis]
+    let mode: PuzzleMode = (s == 59) ? .synthesis : modeOrder[(s + c) % modeOrder.count]
+
+    var rows = 4
+    var cols = 4
+    if s % 7 == 0 {
+        rows = 3
+        cols = 3
+    } else if s % 5 == 0 {
+        rows = 3
+        cols = 4
+    } else if s > 45 {
+        rows = 5
+        cols = 5
+    }
+    let total = rows * cols
+    let states = [3, 4, 5][(s + c) % 3]
+
+    switch mode {
+    case .sequence:
+        let count = min(4 + (s % 6), total)
+        let answer = distinctSequence(rows: rows, cols: cols, count: count, seed: rng.next())
+        return seq(title, "The \(flavor) rings its stones in a remembered order.", rows, cols, answer,
+                   hs("Read the clue from the first stone it names.",
+                      "The answer touches \(count) stones; the first is \(answer[0] + 1).",
+                      "Trace \(listText(answer))."))
+
+    case .cycle:
+        let base = rng.int(states)
+        let rowStep = 1 + rng.int(states - 1)
+        let colStep = rng.int(states)
+        let target = grid(rows, cols) { (r, cc) in (base + r * rowStep + cc * colStep) % states }
+        return cyc(title, "Each stone rests in one of \(states) quiet positions.", rows, cols, states,
+                   { (r, cc) in (base + r * rowStep + cc * colStep) % states },
+                   hs("Every stone has \(states) resting positions.",
+                      "Rows advance by \(rowStep); columns advance by \(colStep).",
+                      "Target rows: \(patternText(target, cols))."))
+
+    case .path:
+        let wanted = min(5 + (s % 6), total)
+        let route = walkPath(rows: rows, cols: cols, length: wanted, seed: rng.next())
+        return pathStage(title, "Follow the \(flavor) from the first stone to the last.", rows, cols, route,
+                         hs("Neighbours only; there are no diagonal steps.",
+                            "The route has \(route.count) stones and begins at \(route[0] + 1).",
+                            "Route: \(listText(route))."))
+
+    case .phase:
+        let taps = 3 + (s % 5)
+        let target = phaseSolution(rows: rows, cols: cols, states: states, taps: taps, seed: rng.next())
+        return phase(title, "A touch turns this stone and the ones right and below it.", rows, cols, states,
+                     { (r, cc) in target[r * cols + cc] },
+                     hs("A touch also turns the right and lower neighbours.",
+                        "Work backwards from the final pattern, one tap at a time.",
+                        "Final pattern rows: \(patternText(target, cols))."))
+
+    case .memory:
+        let count = min(4 + (s % 5), total)
+        let answer = distinctSequence(rows: rows, cols: cols, count: count, seed: rng.next())
+        let revealTime = 1.25 + Double(s % 5) * 0.12
+        return memory(title, "The \(flavor) flashes a short order. Hold it, then repeat it.", rows, cols, answer,
+                      hs("Watch the reveal before touching anything.",
+                         "It begins at stone \(answer[0] + 1) and uses \(count) steps.",
+                         "Order: \(listText(answer))."), revealTime)
+
+    case .synthesis:
+        let count = min(7 + (s % 6), total)
+        let answer = distinctSequence(rows: rows, cols: cols, count: count, seed: rng.next())
+        return synth(title, "Earlier echoes gather at the \(flavor) into one long key.", rows, cols, answer,
+                     hs("The long key uses every kind of echo you have learned.",
+                        "It touches \(count) stones; the first is \(answer[0] + 1).",
+                        "Trace \(listText(answer))."))
+    }
+}
+
 enum CampaignData {
+    static let stagesPerChapter = 60
+    static let totalPuzzles = 300
+
     static let chapterTitles = [
         "Awakening & Rooted Echoes",
         "Shifting Tides & Harmonic Stones",
@@ -90,8 +277,8 @@ enum CampaignData {
     static let credits2 = "Designed & developed by Nasser"
     static let notice = "All puzzles, layouts, silhouettes, emblems, names and UI are original works by Nasser. No assets or exact designs from existing games are copied or reused."
 
-    static let chapters: [[PuzzleStage]] = [
-        // Chapter 1
+    private static let authoredChapters: [[PuzzleStage]] = [
+        // Chapter 1 — hand-authored opening six
         [
             seq("The First Echo", "Four roots answer in the order the light touches them.", 3, 3,
                 [0, 1, 5, 8],
@@ -112,7 +299,7 @@ enum CampaignData {
                 [0, 5, 10, 15, 11, 7, 2],
                 hs("One long diagonal, then a shorter return.", "Down the diagonal, back up the neighbour diagonal.", "Trace 1, 6, 11, 16, 12, 8, 3."))
         ],
-        // Chapter 2
+        // Chapter 2 — hand-authored opening six
         [
             memory("Tidal Recall", "The tide flashes a melody. Hold it, then ring the stones again.", 3, 3,
                 [4, 0, 8, 2],
@@ -133,7 +320,7 @@ enum CampaignData {
                 [1, 2, 6, 5, 9, 13, 14, 10, 11],
                 hs("The tide walks a small square, then descends.", "Right, right, down-left, then down twice and climb.", "Trace 2, 3, 7, 6, 10, 14, 15, 11, 12."))
         ],
-        // Chapter 3
+        // Chapter 3 — hand-authored opening six
         [
             seq("Twilight Marks", "Read the emblems from the darkest corner toward the light.", 3, 3,
                 [8, 4, 0, 1, 5],
@@ -154,7 +341,7 @@ enum CampaignData {
                 [15, 11, 7, 6, 2, 1, 5, 9, 13, 14, 10],
                 hs("The key rises, crosses, then returns.", "Start bottom-right, climb, cross left, then descend and finish inward.", "Trace 16, 12, 8, 7, 3, 2, 6, 10, 14, 15, 11."))
         ],
-        // Chapter 4
+        // Chapter 4 — hand-authored opening six
         [
             phase("Cyclic Seed", "Every turn changes this stone, the one beside it and the one below it.", 3, 3, 4,
                 { (r, c) in (r + c * 3) % 4 },
@@ -175,7 +362,7 @@ enum CampaignData {
                 [0, 1, 2, 7, 12, 11, 16, 17, 18, 23, 24],
                 hs("The weave crosses itself once.", "Across the top, down the middle, left, down, then across the base.", "Trace 1, 2, 3, 8, 13, 12, 17, 18, 19, 24, 25."))
         ],
-        // Chapter 5
+        // Chapter 5 — hand-authored opening six
         [
             seq("First Light", "The sanctuary repeats the oldest echo before it will open.", 4, 4,
                 [3, 2, 1, 0, 4, 8, 12],
@@ -197,4 +384,10 @@ enum CampaignData {
                 hs("The final key is a spiral with one short return.", "Down the diagonal, climb the next diagonal, then cross the base.", "Trace 1, 7, 13, 19, 25, 20, 15, 10, 5, 4, 3, 8, 9, 14, 18, 23, 24."))
         ]
     ]
+
+    static let chapters: [[PuzzleStage]] = authoredChapters.enumerated().map { chapter, first in
+        first + (6..<stagesPerChapter).map { stage in
+            generatedStage(chapter: chapter, stage: stage)
+        }
+    }
 }

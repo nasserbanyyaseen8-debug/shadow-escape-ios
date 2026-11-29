@@ -249,8 +249,9 @@ struct ChaptersView: View {
                 VStack(spacing: 14) {
                     ForEach(0..<5, id: \.self) { c in
                         let unlocked = game.isChapterUnlocked(c)
-                        let done = (0..<6).filter { game.profile.stageCompleted[c * 6 + $0] }.count
-                        MenuButton(title: "0\(c + 1)  \(CampaignData.chapterTitles[c])\n\(unlocked ? (done == 6 ? "Complete" : "\(done) / 6") : "Locked")",
+                        let count = CampaignData.stagesPerChapter
+                        let done = (0..<count).filter { game.profile.stageCompleted[c * count + $0] }.count
+                        MenuButton(title: "0\(c + 1)  \(CampaignData.chapterTitles[c])\n\(unlocked ? (done == count ? "Complete" : "\(done) / \(count)") : "Locked")",
                                    color: chapterColor(c), enabled: unlocked) {
                             game.startChapter(c)
                         }
@@ -386,7 +387,7 @@ struct PuzzleView: View {
             HUDView(game: game)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("Puzzle \(game.stage + 1) / 6  ·  \(puzzle.title)")
+                Text("Puzzle \(game.stage + 1) / \(CampaignData.stagesPerChapter)  ·  \(puzzle.title)")
                     .font(.headline)
                     .foregroundColor(gold)
                 Text(puzzle.clue)

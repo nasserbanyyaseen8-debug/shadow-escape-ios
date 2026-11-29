@@ -1,6 +1,6 @@
 # Rooted Echoes — A Puzzle Dream
 
-An original, atmospheric puzzle game for iPhone and iPad. The repository contains the complete **Unity 2D URP** project and a native **SwiftUI** fallback that builds the same five-chapter game without requiring a Unity license. Five chapters, six multi-stage puzzles per chapter, thirty interconnected puzzles total. Designed for slow, multi-day play with automatic per-stage saves and progressive hints.
+An original, atmospheric puzzle game for iPhone and iPad. The repository contains the **Unity 2D URP** authoring project and a native **SwiftUI** build that ships the full campaign without requiring a Unity license. Five chapters, **sixty multi-stage puzzles per chapter — 300 puzzles total**. Designed for slow, multi-day play with automatic per-stage saves and progressive hints.
 
 **Developer / Creator / Designer:** Nasser  
 **Exact credits:** `All rights reserved by Nasser` · `Designed & developed by Nasser`
@@ -67,7 +67,7 @@ Two workflows produce the same unsigned IPA artifact name, `RootedEchoes-unsigne
 
 Both jobs build with `CODE_SIGNING_ALLOWED=NO`, zip `Payload/` into `RootedEchoes-unsigned.ipa`, and upload it as artifact `RootedEchoes-unsigned-IPA`. No Apple certificate or provisioning profile is needed in CI. Sign the downloaded IPA locally with your own certificate when ready.
 
-The native fallback mirrors the Unity game: full-screen SwiftUI UI, the same five chapters and six stages each, the same six puzzle mechanics, per-stage `UserDefaults` saves, Continue Journey, progressive hints, Settings, Credits, and the exact Nasser credits in both the app and `Info.plist`.
+The native build carries the full 300-puzzle campaign: full-screen SwiftUI UI, five chapters × 60 stages, six original puzzle mechanics, per-stage `UserDefaults` saves, Continue Journey, progressive hints, Settings, Credits, and the exact Nasser credits in both the app and `Info.plist`. The Unity folder keeps the original authored opening stages for each chapter.
 
 ## Signing the downloaded IPA locally
 

@@ -29,7 +29,7 @@ git commit -m "Replace project with original 5-chapter Unity 2D URP puzzle game"
 git push -u origin main --force
 ```
 
-`--force` is intentional: it replaces the obsolete 6-chapter / 300-level build with the new URP campaign.
+`--force` is intentional: it replaces the obsolete 6-chapter build with the new URP campaign.
 
 If `main` already exists remotely and you prefer to keep a backup branch first:
 
