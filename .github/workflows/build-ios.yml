@@ -10,7 +10,7 @@ env:
   GODOT_TEMPLATE_VERSION: 4.7.2.stable
   IOS_PRESET: iOS
   NAME: ShadowEscape
-  PACK_MB: 180
+  PACK_MB: 250
   HOMEBREW_NO_AUTO_UPDATE: 1
 
 jobs:
