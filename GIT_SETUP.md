@@ -59,13 +59,21 @@ gh secret set UNITY_PASSWORD --repo nasserbanyyaseen8-debug/shadow-escape-ios
 
 Do **not** paste passwords into chat, source files, README, or workflow YAML.
 
-No Apple certificate or provisioning profile secrets are needed. The workflow builds an **unsigned IPA**; sign it locally with your own certificate afterward. Only the Unity activation secrets above are required.
+Secrets are only needed for the Unity workflow. The native SwiftUI workflow (`build-native-ipa.yml`) needs **no secrets at all**. No Apple certificate or provisioning profile secrets are needed for either workflow; both build an **unsigned IPA** for you to sign locally.
 
 ## 3. Trigger the build
 
+Recommended (no Unity account required):
+
+```powershell
+gh workflow run build-native-ipa.yml --repo nasserbanyyaseen8-debug/shadow-escape-ios
+gh run watch --repo nasserbanyyaseen8-debug/shadow-escape-ios
+```
+
+Optional (requires the Unity secrets above):
+
 ```powershell
 gh workflow run build-ios-ipa.yml --repo nasserbanyyaseen8-debug/shadow-escape-ios
-gh run watch --repo nasserbanyyaseen8-debug/shadow-escape-ios
 ```
 
 When the run finishes, open the run page and download the artifact named `RootedEchoes-unsigned-IPA`. It contains `RootedEchoes-unsigned.ipa`, ready to be signed with your own certificate.

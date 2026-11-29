@@ -1,6 +1,6 @@
 # Rooted Echoes — A Puzzle Dream
 
-An original, atmospheric **Unity 2D URP** puzzle game for iPhone and iPad. Five chapters, six multi-stage puzzles per chapter, thirty interconnected puzzles total. Designed for slow, multi-day play with automatic per-stage saves and progressive hints.
+An original, atmospheric puzzle game for iPhone and iPad. The repository contains the complete **Unity 2D URP** project and a native **SwiftUI** fallback that builds the same five-chapter game without requiring a Unity license. Five chapters, six multi-stage puzzles per chapter, thirty interconnected puzzles total. Designed for slow, multi-day play with automatic per-stage saves and progressive hints.
 
 **Developer / Creator / Designer:** Nasser  
 **Exact credits:** `All rights reserved by Nasser` · `Designed & developed by Nasser`
@@ -54,24 +54,20 @@ Open the folder in Unity Hub. On first open Unity imports packages and generated
 11. **Icon:** `Assets/Resources/AppIcon.png` is assigned to iOS by the build script.
 12. **Other Settings → Active Input Handling:** `Input Manager (Old)` or `Both`. The generated UI uses uGUI's `StandaloneInputModule`.
 13. **Identifying / Metadata:** credit **Nasser** as Developer, Creator, and Designer in App Store Connect. Include the originality notice above in the App Store description. `IOSMetadataPostProcessor.cs` also writes the exact credits and originality notice into the generated `Info.plist`.
-14. **Signing:** local development may use Automatic Signing with your Apple Team. CI uses manual signing from GitHub Secrets and `xcodebuild -exportArchive`.
+14. **Signing:** CI produces an **unsigned** IPA; sign it locally with your own Apple certificate. No certificate or provisioning profile is uploaded to GitHub.
 
 The build script also applies these values automatically before building: bundle ID, company/product names, version/build, orientation, icon, URP asset, 2D renderer, and global 2D light.
 
 ## GitHub Actions
 
-Workflow: `.github/workflows/build-ios-ipa.yml`
+Two workflows produce the same unsigned IPA artifact name, `RootedEchoes-unsigned-IPA`:
 
-- Unity activation/build job uses `game-ci/unity-builder@v4` with `UNITY_LICENSE` **or** `UNITY_EMAIL` + `UNITY_PASSWORD`.
-- Unity builds the Xcode project for `targetPlatform: iOS`.
-- `macos-latest` job builds the app with `CODE_SIGNING_ALLOWED=NO`, zips `Payload/` into `RootedEchoes-unsigned.ipa`, and uploads it as artifact `RootedEchoes-unsigned-IPA`.
-- No Apple certificate or provisioning profile is needed in CI. Sign the downloaded IPA locally with your own certificate when ready.
+1. `.github/workflows/build-native-ipa.yml` — **recommended, no Unity account needed.** Builds the native SwiftUI implementation in `NativeiOS/RootedEchoes` on `macos-latest` using `xcodegen` and `CODE_SIGNING_ALLOWED=NO`. No secrets at all.
+2. `.github/workflows/build-ios-ipa.yml` — builds the Unity project with `game-ci/unity-builder@v4` (requires `UNITY_LICENSE` or `UNITY_EMAIL` + `UNITY_PASSWORD`), then packages the Xcode output unsigned on `macos-latest`.
 
-Required secrets:
+Both jobs build with `CODE_SIGNING_ALLOWED=NO`, zip `Payload/` into `RootedEchoes-unsigned.ipa`, and upload it as artifact `RootedEchoes-unsigned-IPA`. No Apple certificate or provisioning profile is needed in CI. Sign the downloaded IPA locally with your own certificate when ready.
 
-- `UNITY_LICENSE` **or** `UNITY_EMAIL` + `UNITY_PASSWORD`
-
-No signing secrets are required for this unsigned build.
+The native fallback mirrors the Unity game: full-screen SwiftUI UI, the same five chapters and six stages each, the same six puzzle mechanics, per-stage `UserDefaults` saves, Continue Journey, progressive hints, Settings, Credits, and the exact Nasser credits in both the app and `Info.plist`.
 
 See `GIT_SETUP.md` for exact `git init`, push, secret, and workflow-run commands.
 
