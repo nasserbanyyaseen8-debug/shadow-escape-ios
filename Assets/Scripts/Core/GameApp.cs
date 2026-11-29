@@ -88,9 +88,12 @@ namespace RootedEchoes.Core
             canvas = UiFactory.CreateCanvas("NativeCanvas");
 
             fullBleed = UiFactory.Stretch(canvas.transform, "FullBleedArtwork");
-            artworkBackground = UiFactory.CreateImage(fullBleed, "Gradient", GameConstants.DeepInk);
-            artworkBackground.sprite = ProceduralArtFactory.Gradient("title",
-                new Color(0.10f, 0.18f, 0.18f, 1f), GameConstants.DeepInk);
+            // The real artwork lives in the world behind the overlay canvas.
+            // This translucent veil only unifies the image with the UI palette.
+            artworkBackground = UiFactory.CreateImage(fullBleed, "AtmosphereVeil",
+                new Color(1f, 1f, 1f, 0.14f));
+            artworkBackground.sprite = ProceduralArtFactory.Gradient("veil",
+                new Color(0.06f, 0.12f, 0.12f, 1f), GameConstants.DeepInk);
 
             safeRoot = UiFactory.Stretch(canvas.transform, "SafeAreaRoot");
             safeRoot.gameObject.AddComponent<SafeAreaHandler>();
@@ -113,7 +116,6 @@ namespace RootedEchoes.Core
             GameObject world = new GameObject("ParallaxWorld");
             parallax = world.AddComponent<ParallaxBackground>();
             parallax.Init();
-            parallax.SetPalette(campaign.ChapterIndex);
 
             GameObject moteGo = new GameObject("AmbientParticles", typeof(RectTransform));
             RectTransform moteLayer = moteGo.GetComponent<RectTransform>();
@@ -242,6 +244,8 @@ namespace RootedEchoes.Core
         private void ShowTitleScreen()
         {
             titleShownAt = Time.unscaledTime;
+            parallax.SetMenuArtwork();
+            AudioController.Instance?.SetMusicMenu();
             ShowScreen(titleScreen);
             fader.FadeIn(0.8f);
             StartCoroutine(AutoEnterTitle());
@@ -271,8 +275,19 @@ namespace RootedEchoes.Core
 
         private void ShowMainImmediate()
         {
+            parallax.SetMenuArtwork();
+            AudioController.Instance?.SetMusicMenu();
+            SetVeilTint(Color.white, 0.14f);
             RefreshMenus();
             ShowScreen(mainScreen);
+        }
+
+        private void SetVeilTint(Color accent, float alpha)
+        {
+            if (artworkBackground == null) return;
+            Color tint = Color.Lerp(Color.white, accent, 0.28f);
+            tint.a = alpha;
+            artworkBackground.color = tint;
         }
 
         private void RefreshMenus()
@@ -293,6 +308,7 @@ namespace RootedEchoes.Core
 
             campaign.StartStage(chapter, stage);
             SetPalette(chapter);
+            AudioController.Instance?.SetMusicChapter(chapter);
             ShowScreen(puzzleScreen);
             hud.SetInfo(GameConstants.ChapterTitles[chapter], stage, GameConstants.StagesPerChapter);
 
@@ -305,8 +321,7 @@ namespace RootedEchoes.Core
             parallax.SetPalette(chapter);
             particles.SetPalette(chapter);
             Color accent = GameConstants.ChapterPalettes[Mathf.Clamp(chapter, 0, GameConstants.ChapterCount - 1)];
-            artworkBackground.sprite = ProceduralArtFactory.Gradient(
-                "screen-" + chapter, Color.Lerp(accent, GameConstants.DeepInk, 0.42f), GameConstants.DeepInk);
+            SetVeilTint(accent, 0.17f);
         }
 
         private void OnPuzzleSolved()

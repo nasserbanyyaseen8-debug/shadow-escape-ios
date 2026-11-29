@@ -126,9 +126,20 @@ namespace RootedEchoes.Editor
                 AudioImporter importer = AssetImporter.GetAtPath(path) as AudioImporter;
                 if (importer == null) continue;
 
+                string file = Path.GetFileName(path);
+                bool isLongMusic = file.StartsWith("music_", StringComparison.OrdinalIgnoreCase) ||
+                                   file.StartsWith("ambient", StringComparison.OrdinalIgnoreCase);
+
                 AudioImporterSampleSettings settings = importer.defaultSampleSettings;
-                settings.loadType = AudioClipLoadType.DecompressOnLoad;
-                settings.compressionFormat = AudioCompressionFormat.PCM;
+                // Long original loops stream as AAC to keep the IPA reasonable;
+                // short tactile feedback stays uncompressed for instant response.
+                settings.loadType = isLongMusic
+                    ? AudioClipLoadType.Streaming
+                    : AudioClipLoadType.DecompressOnLoad;
+                settings.compressionFormat = isLongMusic
+                    ? AudioCompressionFormat.AAC
+                    : AudioCompressionFormat.PCM;
+                settings.quality = isLongMusic ? 0.65f : 1f;
                 importer.defaultSampleSettings = settings;
                 importer.SetOverrideSampleSettings("iOS", settings);
                 importer.SaveAndReimport();
@@ -207,7 +218,7 @@ namespace RootedEchoes.Editor
             PlayerSettings.companyName = GameConstants.Company;
             PlayerSettings.productName = GameConstants.Product;
             PlayerSettings.bundleVersion = "1.0.0";
-            PlayerSettings.iOS.buildNumber = "1";
+            PlayerSettings.iOS.buildNumber = "2";
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, GameConstants.BundleId);
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, GameConstants.BundleId);
 

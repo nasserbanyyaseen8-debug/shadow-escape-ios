@@ -1,4 +1,5 @@
 using System;
+using RootedEchoes.Art;
 using RootedEchoes.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -33,6 +34,28 @@ namespace RootedEchoes.UI
                     () => { if (SaveManager.IsChapterUnlocked(chapter)) OnChapterSelected?.Invoke(chapter); },
                     new Color(0.17f + i * 0.025f, 0.30f - i * 0.012f, 0.30f + i * 0.02f, 0.95f),
                     new Vector2(344f, 560f), new Vector2(x, -20f), new Vector2(0.5f, 0.5f), 26);
+
+                // Original chapter artwork thumbnail, placed behind the label.
+                Sprite art = ArtLibrary.Chapter(i);
+                if (art != null)
+                {
+                    Image thumb = UiFactory.CreateImage(buttons[i].transform, "Artwork",
+                        Color.white, art, false);
+                    thumb.transform.SetSiblingIndex(1);
+                    RectTransform rt = thumb.rectTransform;
+                    rt.anchorMin = new Vector2(0.045f, 0.52f);
+                    rt.anchorMax = new Vector2(0.955f, 0.97f);
+                    rt.offsetMin = rt.offsetMax = Vector2.zero;
+                }
+
+                Text cardLabel = buttons[i].GetComponentInChildren<Text>();
+                if (cardLabel != null)
+                {
+                    cardLabel.rectTransform.anchorMin = new Vector2(0.05f, 0.03f);
+                    cardLabel.rectTransform.anchorMax = new Vector2(0.95f, 0.50f);
+                    cardLabel.rectTransform.offsetMin = cardLabel.rectTransform.offsetMax = Vector2.zero;
+                    cardLabel.color = GameConstants.Paper;
+                }
             }
 
             UiFactory.CreateButton(root, "Back", "Back", () => OnBack?.Invoke(),

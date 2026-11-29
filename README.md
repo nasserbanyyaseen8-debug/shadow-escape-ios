@@ -7,7 +7,7 @@ An original, atmospheric puzzle game for iPhone and iPad. The repository contain
 
 ## Originality notice
 
-All puzzle mechanics, level layouts, art silhouettes, emblems, shapes, names, UI layouts, and code in this project are original works created for this game. No assets, designs, puzzle layouts, or exact mechanics from `Her Trees - Puzzle Dream` or any other existing game are copied or reused. Audio is original synthesized WAV material; the bundled Noto Sans Arabic font is licensed under the SIL Open Font License (see `Assets/Resources/Fonts/OFL.txt`).
+All puzzle mechanics, level layouts, artwork images, silhouettes, emblems, shapes, names, UI layouts, music and code in this project are original works created for this game. No assets, designs, puzzle layouts, or exact mechanics from `Her Trees - Puzzle Dream` or any other existing game are copied or reused. The six full-bleed backdrops and app icon are generated procedurally for this title; the menu loop, five chapter loops and long ambience are original synthesized WAV material. The bundled Noto Sans Arabic font is licensed under the SIL Open Font License (see `Assets/Resources/Fonts/OFL.txt`).
 
 ## What is included
 
@@ -16,7 +16,9 @@ All puzzle mechanics, level layouts, art silhouettes, emblems, shapes, names, UI
 - Main Menu: Continue Journey, New Journey, Chapters 1–5, Settings (Music / SFX / Ambience / Hint Mode), Credits (© Nasser).
 - In-game HUD: Pause/Menu, Reset Puzzle, Progressive Hint, Audio Mute.
 - Pause, Stage Complete, Chapter Complete, and Finale overlays with progress and © Nasser.
-- URP 2D renderer, global 2D light, layered procedural parallax, soft silhouettes, gentle ambient particles, distinct palette per chapter.
+- URP 2D renderer, global 2D light, full-bleed original PNG backdrops, layered procedural parallax, soft silhouettes, gentle ambient particles, distinct palette per chapter.
+- Original audio: 2-minute menu loop, five chapter-specific 96–108 second music loops, a 64-second ambience loop, plus nine tactile one-shot effects. Long loops stream as AAC; short effects stay PCM.
+- Chapter-select cards display the five original chapter artworks; the title screen uses its own original splash image.
 - `SaveManager.cs`, `CampaignManager.cs`, base `PuzzleController.cs`, chapter-specific controllers, `SafeAreaHandler.cs`, `MainMenuController.cs`, `HUDController.cs`, `CreditsController.cs`.
 - `.gitignore` excluding `Library/`, `Temp/`, `Obj/`, `Builds/`, `Logs/`, `UserSettings/`.
 - `.github/workflows/build-ios-ipa.yml` producing an **unsigned standalone `.ipa`** artifact, ready for the developer to sign with their own certificate.

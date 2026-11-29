@@ -6,9 +6,9 @@ using UnityEngine;
 namespace RootedEchoes.World
 {
     /// <summary>
-    /// World-space layered parallax built from original leaf/circle silhouettes.
-    /// Sprites use the URP 2D lit shader when available, so the global Light2D
-    /// gently shapes them; a soft offset duplicate gives each layer a shadow.
+    /// World-space layered parallax. The full-bleed artwork is one of the six
+    /// original PNG backdrops; procedural leaf/circle silhouettes drift above it
+    /// with soft offset shadows. URP 2D lighting shapes the layers gently.
     /// </summary>
     public sealed class ParallaxBackground : MonoBehaviour
     {
@@ -24,7 +24,8 @@ namespace RootedEchoes.World
         private readonly List<Layer> layers = new List<Layer>();
         private SpriteRenderer backdrop;
         private Material litMaterial;
-        private int chapter = -1;
+        private int chapter;
+        private string currentArt;
 
         public void Init()
         {
@@ -36,14 +37,15 @@ namespace RootedEchoes.World
             bg.transform.localPosition = new Vector3(0f, 0f, 3f);
             backdrop = bg.AddComponent<SpriteRenderer>();
             backdrop.sortingOrder = -20;
-            backdrop.transform.localScale = new Vector3(22f, 5.4f, 1f);
 
             CreateLayer(0, 0.09f, -1f, true);
             CreateLayer(1, 0.14f, 0f, false);
             CreateLayer(2, 0.21f, 1f, true);
             CreateLayer(3, 0.30f, 2f, false);
 
-            SetPalette(0);
+            chapter = 0;
+            ApplyLayerTints(0);
+            SetArtwork(ArtLibrary.TitleSplash);
         }
 
         private void CreateLayer(int index, float speed, float z, bool useLeaf)
@@ -58,7 +60,6 @@ namespace RootedEchoes.World
             shadowGo.transform.localScale = new Vector3(1.02f, 1.02f, 1f);
             SpriteRenderer shadow = shadowGo.AddComponent<SpriteRenderer>();
             shadow.sortingOrder = index * 2 - 1;
-            shadow.color = new Color(0f, 0f, 0f, 0.28f);
             if (litMaterial != null) shadow.material = litMaterial;
 
             SpriteRenderer main = root.gameObject.AddComponent<SpriteRenderer>();
@@ -83,16 +84,46 @@ namespace RootedEchoes.World
             main.sprite = shadow.sprite;
         }
 
+        /// <summary>Switch the full-bleed image (title or one of the five chapters).</summary>
+        public void SetArtwork(string resourcePath)
+        {
+            if (string.IsNullOrEmpty(resourcePath) || resourcePath == currentArt) return;
+            currentArt = resourcePath;
+
+            Sprite art = Resources.Load<Sprite>(resourcePath);
+            if (art != null)
+            {
+                backdrop.sprite = art;
+                backdrop.color = Color.white;
+            }
+            else
+            {
+                Color accent = GameConstants.ChapterPalettes[Mathf.Clamp(chapter, 0, GameConstants.ChapterCount - 1)];
+                backdrop.sprite = ProceduralArtFactory.Gradient(
+                    "backdrop-" + chapter, Color.Lerp(GameConstants.DeepInk, accent, 0.35f), GameConstants.DeepInk);
+                backdrop.color = Color.white;
+            }
+
+            FitBackdrop();
+        }
+
+        /// <summary>Title and main menu share the splash artwork.</summary>
+        public void SetMenuArtwork()
+        {
+            ApplyLayerTints(chapter);
+            SetArtwork(ArtLibrary.TitleSplash);
+        }
+
         public void SetPalette(int newChapter)
         {
-            if (newChapter == chapter) return;
             chapter = Mathf.Clamp(newChapter, 0, GameConstants.ChapterCount - 1);
-            Color accent = GameConstants.ChapterPalettes[chapter];
-            Color deep = Color.Lerp(GameConstants.DeepInk, accent, 0.35f);
+            ApplyLayerTints(chapter);
+            SetArtwork("Art/Chapter" + (chapter + 1));
+        }
 
-            backdrop.sprite = ProceduralArtFactory.Gradient(
-                "backdrop-" + chapter, deep, GameConstants.DeepInk);
-
+        private void ApplyLayerTints(int index)
+        {
+            Color accent = GameConstants.ChapterPalettes[Mathf.Clamp(index, 0, GameConstants.ChapterCount - 1)];
             for (int i = 0; i < layers.Count; i++)
             {
                 Layer layer = layers[i];
@@ -101,6 +132,18 @@ namespace RootedEchoes.World
                 layer.main.color = tint;
                 layer.shadow.color = new Color(0f, 0f, 0f, 0.24f - i * 0.03f);
             }
+        }
+
+        private void FitBackdrop()
+        {
+            if (backdrop == null || backdrop.sprite == null) return;
+            Vector2 size = backdrop.sprite.bounds.size;
+            Camera cam = Camera.main;
+            float height = cam != null ? cam.orthographicSize * 2f : 10f;
+            float width = height * (cam != null ? cam.aspect : 16f / 9f);
+            float scale = Mathf.Max(width / Mathf.Max(size.x, 0.01f),
+                height / Mathf.Max(size.y, 0.01f)) * 1.02f;
+            backdrop.transform.localScale = new Vector3(scale, scale, 1f);
         }
 
         private void Update()
