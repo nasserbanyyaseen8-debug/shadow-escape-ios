@@ -80,6 +80,8 @@ final class GameViewController: UIViewController, UIGestureRecognizerDelegate {
         scnView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         scnView.backgroundColor = UIColor(red: 0.01, green: 0.02, blue: 0.05, alpha: 1)
         scnView.allowsCameraControl = false
+        scnView.antialiasingMode = .multisampling4X
+        scnView.preferredFramesPerSecond = 60
         view.addSubview(scnView)
         scene = SCNScene()
         scene.background.contents = UIColor(red: 0.01, green: 0.02, blue: 0.05, alpha: 1)
@@ -104,6 +106,23 @@ final class GameViewController: UIViewController, UIGestureRecognizerDelegate {
         omniNode.light = omni
         omniNode.position = SCNVector3(0, 3.6, 0)
         scene.rootNode.addChildNode(omniNode)
+        addSpot(SCNVector3(-3.2, 3.9, -2.0), UIColor(red: 0.70, green: 0.86, blue: 1.0, alpha: 1), 420)
+        addSpot(SCNVector3(3.2, 3.9, 1.2), UIColor(red: 1.0, green: 0.82, blue: 0.62, alpha: 1), 360)
+    }
+
+    private func addSpot(_ pos: SCNVector3, _ color: UIColor, _ intensity: CGFloat) {
+        let light = SCNLight()
+        light.type = .spot
+        light.color = color
+        light.intensity = intensity
+        light.spotOuterAngle = 75
+        light.castsShadow = true
+        light.shadowMapSize = CGSize(width: 1024, height: 1024)
+        let node = SCNNode()
+        node.light = light
+        node.position = pos
+        node.eulerAngles = SCNVector3(-CGFloat.pi / 2, 0, 0)
+        scene.rootNode.addChildNode(node)
     }
 
     @discardableResult
@@ -116,6 +135,35 @@ final class GameViewController: UIViewController, UIGestureRecognizerDelegate {
             m.emission.contents = e
             m.emission.intensity = 1.0
         }
+        let n = SCNNode(geometry: g)
+        n.geometry?.materials = [m]
+        n.position = pos
+        scene.rootNode.addChildNode(n)
+        return n
+    }
+
+    private func checkerTexture(_ a: UIColor, _ b: UIColor, squares: Int = 8) -> UIImage {
+        let side: CGFloat = 256
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { ctx in
+            a.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: side, height: side))
+            b.setFill()
+            let s = side / CGFloat(squares)
+            for row in 0..<squares {
+                for col in 0..<squares where (row + col) % 2 == 0 {
+                    ctx.fill(CGRect(x: CGFloat(col) * s, y: CGFloat(row) * s, width: s, height: s))
+                }
+            }
+        }
+    }
+
+    @discardableResult
+    private func texturedBox(_ size: SCNVector3, _ pos: SCNVector3, _ texture: UIImage, repeat r: CGFloat) -> SCNNode {
+        let g = SCNBox(width: CGFloat(size.x), height: CGFloat(size.y), length: CGFloat(size.z), chamferRadius: 0.01)
+        let m = SCNMaterial()
+        m.diffuse.contents = texture
+        m.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(r), Float(r), 1)
+        m.roughness.contents = 0.86
         let n = SCNNode(geometry: g)
         n.geometry?.materials = [m]
         n.position = pos
@@ -166,15 +214,20 @@ final class GameViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     private func setupRoom() {
-        let wall = UIColor(red: 0.10, green: 0.14, blue: 0.22, alpha: 1)
-        box(SCNVector3(14, 0.2, 12), SCNVector3(0, -0.1, 0), UIColor(red: 0.10, green: 0.11, blue: 0.15, alpha: 1))
-        box(SCNVector3(14, 0.2, 12), SCNVector3(0, 4.3, 0), UIColor(red: 0.04, green: 0.05, blue: 0.09, alpha: 1))
-        box(SCNVector3(14, 4.2, 0.2), SCNVector3(0, 2.0, -6), wall)
-        box(SCNVector3(14, 4.2, 0.2), SCNVector3(0, 2.0, 6), wall)
-        box(SCNVector3(0.2, 4.2, 12), SCNVector3(-7, 2, 0), wall)
-        box(SCNVector3(0.2, 4.2, 12), SCNVector3(7, 2, 0), wall)
+        let floorTex = checkerTexture(UIColor(red: 0.09, green: 0.10, blue: 0.13, alpha: 1), UIColor(red: 0.14, green: 0.16, blue: 0.20, alpha: 1), squares: 8)
+        let wallTex = checkerTexture(UIColor(red: 0.08, green: 0.11, blue: 0.18, alpha: 1), UIColor(red: 0.12, green: 0.16, blue: 0.25, alpha: 1), squares: 6)
+        texturedBox(SCNVector3(14, 0.2, 12), SCNVector3(0, -0.1, 0), floorTex, repeat: 5)
+        texturedBox(SCNVector3(14, 0.2, 12), SCNVector3(0, 4.3, 0), floorTex, repeat: 5)
+        texturedBox(SCNVector3(14, 4.2, 0.2), SCNVector3(0, 2.0, -6), wallTex, repeat: 3)
+        texturedBox(SCNVector3(14, 4.2, 0.2), SCNVector3(0, 2.0, 6), wallTex, repeat: 3)
+        texturedBox(SCNVector3(0.2, 4.2, 12), SCNVector3(-7, 2, 0), wallTex, repeat: 3)
+        texturedBox(SCNVector3(0.2, 4.2, 12), SCNVector3(7, 2, 0), wallTex, repeat: 3)
         box(SCNVector3(2.6, 3.4, 0.25), SCNVector3(0, 1.7, -5.85), UIColor(red: 0.05, green: 0.06, blue: 0.09, alpha: 1))
+        box(SCNVector3(2.5, 3.4, 0.35), SCNVector3(0, 1.7, -5.86), UIColor(red: 0.16, green: 0.18, blue: 0.24, alpha: 1))
         doorNode = interactable("door", 0, GameState.shared.txt("الباب", "Door"), SCNVector3(2.1, 3.0, 0.3), SCNVector3(0, 1.55, -5.62), UIColor(red: 0.32, green: 0.14, blue: 0.08, alpha: 1))
+        box(SCNVector3(0.16, 0.16, 0.18), SCNVector3(0.74, 1.45, -5.40), UIColor(red: 0.95, green: 0.78, blue: 0.28, alpha: 1), emissive: UIColor(red: 0.45, green: 0.30, blue: 0.03, alpha: 1))
+        box(SCNVector3(1.8, 0.06, 0.5), SCNVector3(-3.2, 4.16, -2.0), UIColor(red: 0.65, green: 0.82, blue: 1.0, alpha: 1), emissive: UIColor(red: 0.35, green: 0.55, blue: 0.85, alpha: 1))
+        box(SCNVector3(1.8, 0.06, 0.5), SCNVector3(3.2, 4.16, 1.2), UIColor(red: 1.0, green: 0.82, blue: 0.58, alpha: 1), emissive: UIColor(red: 0.55, green: 0.35, blue: 0.15, alpha: 1))
         box(SCNVector3(2.4, 0.14, 1.1), SCNVector3(0, 0.85, 2.2), UIColor(red: 0.30, green: 0.19, blue: 0.12, alpha: 1))
         box(SCNVector3(2.7, 2.2, 0.3), SCNVector3(-4.6, 1.4, 5.4), UIColor(red: 0.15, green: 0.19, blue: 0.27, alpha: 1))
         box(SCNVector3(1.4, 1.5, 0.8), SCNVector3(4.8, 0.75, 4.9), UIColor(red: 0.20, green: 0.16, blue: 0.24, alpha: 1))
@@ -372,8 +425,8 @@ final class GameViewController: UIViewController, UIGestureRecognizerDelegate {
         messageLabel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(messageLabel)
         NSLayoutConstraint.activate([
-            messageLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 280),
-            messageLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -280),
+            messageLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 170),
+            messageLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -260),
             messageLabel.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -26),
         ])
         focusLabel = makeLabel("", size: 16, color: UIColor(red: 0.65, green: 0.9, blue: 1, alpha: 1))
@@ -416,37 +469,39 @@ final class GameViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     private func setupGestures() {
+        view.isUserInteractionEnabled = true
         lookPan = UIPanGestureRecognizer(target: self, action: #selector(look(_:)))
         lookPan.delegate = self
-        scnView.addGestureRecognizer(lookPan)
+        view.addGestureRecognizer(lookPan)
         joyPan = UIPanGestureRecognizer(target: self, action: #selector(moveJoystick(_:)))
         joyPan.delegate = self
-        scnView.addGestureRecognizer(joyPan)
+        view.addGestureRecognizer(joyPan)
         centerTap = UITapGestureRecognizer(target: self, action: #selector(centerTapped(_:)))
         centerTap.delegate = self
-        scnView.addGestureRecognizer(centerTap)
+        view.addGestureRecognizer(centerTap)
     }
 
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         if touch.view is UIButton { return false }
         let p = touch.location(in: view)
-        if g === joyPan { return p.x < view.bounds.width * 0.38 && p.y > view.bounds.height * 0.42 }
+        let split = view.bounds.width * 0.40
+        if g === joyPan { return p.x < split }
         if g === lookPan {
-            if p.x < view.bounds.width * 0.38 { return false }
+            if p.x < split { return false }
             if interactButton.frame.contains(p) { return false }
             return true
         }
         if g === centerTap {
             let c = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
-            return abs(p.x - c.x) < 90 && abs(p.y - c.y) < 90
+            return abs(p.x - c.x) < 100 && abs(p.y - c.y) < 100
         }
         return true
     }
 
     @objc private func look(_ g: UIPanGestureRecognizer) {
         guard !paused, overlay == nil else { return }
-        let t = g.translation(in: scnView)
-        g.setTranslation(.zero, in: scnView)
+        let t = g.translation(in: view)
+        g.setTranslation(.zero, in: view)
         let s = Float(GameState.shared.save.sensitivity)
         yaw -= Float(t.x) * 0.0032 * s
         pitch = max(-1.1, min(1.1, pitch - Float(t.y) * 0.0032 * s))
@@ -454,12 +509,16 @@ final class GameViewController: UIViewController, UIGestureRecognizerDelegate {
 
     @objc private func moveJoystick(_ g: UIPanGestureRecognizer) {
         guard !paused, overlay == nil else { return }
-        let t = g.translation(in: scnView)
-        let r: CGFloat = 58
+        let t = g.translation(in: view)
+        let r: CGFloat = 62
         let dx = max(-r, min(r, t.x))
         let dy = max(-r, min(r, t.y))
-        joy = CGVector(dx: dx / r, dy: -dy / r)
-        joystickKnob.transform = CGAffineTransform(translationX: dx, y: dy)
+        let mag = sqrt(dx * dx + dy * dy)
+        let scale = mag > r ? r / mag : 1
+        let kx = dx * scale
+        let ky = dy * scale
+        joy = CGVector(dx: kx / r, dy: -ky / r)
+        joystickKnob.transform = CGAffineTransform(translationX: kx, y: ky)
         if g.state == .ended || g.state == .cancelled {
             joy = .zero
             joystickKnob.transform = .identity
@@ -485,7 +544,9 @@ final class GameViewController: UIViewController, UIGestureRecognizerDelegate {
         let mz: Float = (f.z * jy + r.z * jx) * sp
         player.x = max(-5.4, min(5.4, player.x + mx))
         player.z = max(-4.7, min(4.7, player.z + mz))
-        cameraNode.position = SCNVector3(player.x, 1.6, player.z)
+        let moveMag = min(1.0, sqrt(jx * jx + jy * jy))
+        let bob = Float(sin(now * 9.0)) * 0.018 * moveMag
+        cameraNode.position = SCNVector3(player.x, 1.6 + bob, player.z)
         cameraNode.eulerAngles = SCNVector3(pitch, yaw, 0)
         updateFocus()
     }

@@ -124,26 +124,41 @@ class BaseViewController: UIViewController {
 }
 
 final class MainMenuViewController: UIViewController {
+    private let bg = CAGradientLayer()
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = UIColor(red: 0.015, green: 0.025, blue: 0.06, alpha: 1)
         navigationController?.isNavigationBarHidden = true
-        let g = CAGradientLayer()
-        g.frame = view.bounds
-        g.colors = [UIColor(red: 0.02, green: 0.12, blue: 0.24, alpha: 1).cgColor, UIColor.black.cgColor]
-        view.layer.insertSublayer(g, at: 0)
+        bg.frame = view.bounds
+        bg.colors = [
+            UIColor(red: 0.02, green: 0.13, blue: 0.26, alpha: 1).cgColor,
+            UIColor(red: 0.03, green: 0.04, blue: 0.10, alpha: 1).cgColor,
+            UIColor.black.cgColor,
+        ]
+        view.layer.insertSublayer(bg, at: 0)
         let left = UIView()
-        left.backgroundColor = UIColor.black.withAlphaComponent(0.25)
+        left.backgroundColor = UIColor.black.withAlphaComponent(0.32)
         left.layer.cornerRadius = 24
+        left.layer.borderWidth = 1
+        left.layer.borderColor = UIColor(red: 0.30, green: 0.70, blue: 1.0, alpha: 0.25).cgColor
+        left.layer.shadowColor = UIColor.black.cgColor
+        left.layer.shadowOpacity = 0.55
+        left.layer.shadowRadius = 22
+        left.layer.shadowOffset = CGSize(width: 0, height: 12)
         let logo = makeLabel("SHADOW\nESCAPE", size: 54, color: UIColor(red: 0.58, green: 0.90, blue: 1, alpha: 1), weight: .heavy)
         logo.textAlignment = .center
         let sub = makeLabel(GameState.shared.txt("غرف هروب منظور أول • ألغاز وأشياء مخفية", "First-person escape rooms • puzzles & hidden objects"), size: 19, color: .lightGray)
         sub.textAlignment = .center
         let gems = makeLabel("💎 \(GameState.shared.save.gems)", size: 28, color: UIColor(red: 1, green: 0.86, blue: 0.35, alpha: 1), weight: .bold)
         gems.textAlignment = .center
+        var done = 0
+        for ch in 0..<6 { for idx in 1...50 where GameState.shared.save.isDone(ch, idx) { done += 1 } }
+        let progress = makeLabel("\(GameState.shared.txt("المكتمل", "COMPLETED")) \(done)/300", size: 17, color: UIColor(red: 0.45, green: 0.95, blue: 0.70, alpha: 1), weight: .bold)
+        progress.textAlignment = .center
         let rights = makeLabel("جميع الحقوق محفوظة لـ ناصر بني ياسين", size: 15, color: UIColor(white: 0.65, alpha: 1))
         rights.textAlignment = .center
-        let lv = UIStackView(arrangedSubviews: [logo, sub, gems, rights])
+        let lv = UIStackView(arrangedSubviews: [logo, sub, gems, progress, rights])
         lv.axis = .vertical
         lv.spacing = 18
         lv.translatesAutoresizingMaskIntoConstraints = false
@@ -186,6 +201,10 @@ final class MainMenuViewController: UIViewController {
             right.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -40),
             right.centerYAnchor.constraint(equalTo: view.centerYAnchor),
         ])
+    }
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        bg.frame = view.bounds
     }
     override var prefersStatusBarHidden: Bool { true }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .landscape }
