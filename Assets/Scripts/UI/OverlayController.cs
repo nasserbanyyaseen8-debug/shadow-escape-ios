@@ -20,7 +20,7 @@ namespace RootedEchoes.UI
 
         public void Setup(RectTransform root)
         {
-            UiFactory.CreateImage(root, "Dim", new Color(0.01f, 0.02f, 0.025f, 0.82f));
+            UiFactory.CreateImage(root, "Dim", new Color(0.01f, 0.02f, 0.025f, 0.82f), null, true);
 
             Image card = UiFactory.CreatePanel(root, "Card", new Color(0.08f, 0.12f, 0.13f, 0.98f));
             card.rectTransform.anchorMin = card.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);

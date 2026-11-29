@@ -66,7 +66,19 @@ namespace RootedEchoes.Core
         public static void Load()
         {
             string json = PlayerPrefs.GetString(Key, string.Empty);
-            Profile = string.IsNullOrEmpty(json) ? NewProfile() : JsonUtility.FromJson<PlayerProfile>(json);
+            Profile = NewProfile();
+            if (!string.IsNullOrEmpty(json))
+            {
+                try
+                {
+                    var loaded = JsonUtility.FromJson<PlayerProfile>(json);
+                    if (loaded != null) Profile = loaded;
+                }
+                catch (Exception)
+                {
+                    Profile = NewProfile();
+                }
+            }
 
             if (Profile == null) Profile = NewProfile();
             Profile.EnsureArrays();

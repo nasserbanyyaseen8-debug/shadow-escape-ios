@@ -12,8 +12,10 @@ Every room image, item icon, hotspot layout, puzzle solution, name, UI layout, m
 ## Gameplay
 
 - Full-screen first-person room view with original perspective artwork and clickable hotspots.
-- Search a loose board / rug, open a stuck container with the found object, collect a second piece, combine both pieces in the inventory, then use the assembly on the door.
-- Every fourth room is a code-lock room: find the torn note, read the three digits, enter them on the door plate.
+- Cinematic close-up inspection: tapping a hotspot zooms into original object art (floorboard, drawer, shelf, note, door mechanism) instead of instantly collecting it.
+- Mechanical three-dial door puzzles: rotate engraved rings until all three marks match. Assembly rooms derive the marks from the assembled object; code rooms derive them from the torn note.
+- Search a loose board / rug, open a stuck drawer with the found object, collect a second piece, combine both pieces in the inventory, then use the assembly on the door.
+- Every fourth room is a code-lock room: find the torn note, read its three marks, then set the door dials to that order.
 - Inventory with selectable slots, item names and descriptions; "tap item, then tap another" assembly.
 - Three levels of progressive hints per room, non-spoiling until the final level.
 - Native landscape UI: main menu, chapter select, settings, credits, pause / room-complete / chapter-complete / finale overlays.

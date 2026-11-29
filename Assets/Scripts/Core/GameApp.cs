@@ -4,6 +4,7 @@ using RootedEchoes.Rooms;
 using RootedEchoes.UI;
 using RootedEchoes.World;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace RootedEchoes.Core
@@ -40,7 +41,7 @@ namespace RootedEchoes.Core
         private ChapterSelectController chapterSelect;
         private SettingsController settings;
         private CreditsController credits;
-        private RoomController room;
+        private RoomController3D room;
         private OverlayController overlay;
 
         private NextAction nextAction;
@@ -79,6 +80,10 @@ namespace RootedEchoes.Core
         private void BuildCanvas()
         {
             canvas = UiFactory.CreateCanvas("NativeCanvas");
+
+            // uGUI buttons need an EventSystem; without it no tap ever fires.
+            if (FindFirstObjectByType<EventSystem>() == null)
+                new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
 
             fullBleed = UiFactory.Stretch(canvas.transform, "FullBleedArtwork");
             artworkBackground = UiFactory.CreateImage(fullBleed, "AtmosphereVeil",
@@ -223,6 +228,12 @@ namespace RootedEchoes.Core
         {
             mainMenu.OnContinue = () => Go(() =>
             {
+                if (SaveManager.Profile != null && SaveManager.Profile.completedAll)
+                {
+                    overlay.ShowFinale(campaign.ProgressLabel());
+                    return;
+                }
+
                 if (!SaveManager.HasJourney()) campaign.StartChapter(0);
                 else campaign.LoadLastPosition();
                 StartRoomImmediate(campaign.ChapterIndex, campaign.StageIndex);

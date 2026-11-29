@@ -51,6 +51,8 @@ namespace RootedEchoes.Core
             {
                 if (ChapterIndex < GameConstants.ChapterCount - 1)
                     SaveManager.SetLastPosition(ChapterIndex + 1, 0);
+                else if (SaveManager.Profile != null && SaveManager.Profile.completedAll)
+                    SaveManager.SetLastPosition(0, 0);
                 else
                     SaveManager.SetLastPosition(ChapterIndex, StageIndex);
             }

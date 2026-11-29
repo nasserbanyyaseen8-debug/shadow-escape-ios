@@ -28,6 +28,7 @@ namespace RootedEchoes.Editor
             var plist = new PlistDocument();
             plist.ReadFromString(File.ReadAllText(plistPath));
 
+            plist.root.SetString("CFBundleDisplayName", GameConstants.Product);
             plist.root.SetString("NSHumanReadableCopyright", GameConstants.CreditsLine1);
             plist.root.SetString("NasserDeveloper", "Nasser");
             plist.root.SetString("NasserCreator", "Nasser");

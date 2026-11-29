@@ -116,7 +116,7 @@ namespace RootedEchoes.Rooms
             {
                 RectTransform slot = UiFactory.Centered(panel, "Slot" + (i + 1),
                     new Vector2(210f, 120f), new Vector2((i - 2) * 250f, 0f));
-                Image face = UiFactory.CreateImage(slot, "Face", new Color(0.08f, 0.13f, 0.14f, 0.92f));
+                Image face = UiFactory.CreateImage(slot, "Face", new Color(0.08f, 0.13f, 0.14f, 0.92f), null, true);
                 face.type = Image.Type.Sliced;
                 Button button = slot.gameObject.AddComponent<Button>();
                 button.targetGraphic = face;
@@ -225,7 +225,7 @@ namespace RootedEchoes.Rooms
             {
                 RectTransform dial = UiFactory.Centered(panel, "Dial" + (i + 1),
                     new Vector2(150f, 150f), new Vector2((i - 1) * 250f, 40f));
-                Image face = UiFactory.CreateImage(dial, "Face", new Color(0.06f, 0.12f, 0.12f, 0.97f));
+                Image face = UiFactory.CreateImage(dial, "Face", new Color(0.06f, 0.12f, 0.12f, 0.97f), null, true);
                 Image ring = UiFactory.CreateImage(dial, "Ring", Color.white,
                     Resources.Load<Sprite>("Art/Items/gear"), false);
                 ring.raycastTarget = false;
@@ -386,11 +386,13 @@ namespace RootedEchoes.Rooms
             doorUnlocked = flags[5];
 
             inventory.Clear();
-            if (flags[0]) inventory.Add(room.hiddenItem);
-            if (flags[1]) inventory.Add(room.itemA);
-            if (flags[2]) inventory.Add(room.itemB);
+            bool assembled = flags[4];
+            // Consumed pieces must not reappear beside the finished assembly.
+            if (flags[0] && (!assembled || room.kind == RoomPuzzleKind.Code)) inventory.Add(room.hiddenItem);
+            if (flags[1] && !assembled) inventory.Add(room.itemA);
+            if (flags[2] && !assembled) inventory.Add(room.itemB);
             if (flags[3]) inventory.Add("note");
-            if (flags[4]) inventory.Add("assembly");
+            if (assembled) inventory.Add("assembly");
 
             for (int i = hotspotLayer.childCount - 1; i >= 0; i--)
                 Destroy(hotspotLayer.GetChild(i).gameObject);
@@ -408,7 +410,7 @@ namespace RootedEchoes.Rooms
         {
             RectTransform area = UiFactory.Centered(hotspotLayer, "Hotspot_" + spot.id, spot.size, spot.position);
             Image icon = UiFactory.CreateImage(area, "Icon", new Color(1f, 1f, 1f, 0.92f),
-                Resources.Load<Sprite>("Art/Items/" + spot.icon), false);
+                Resources.Load<Sprite>("Art/Items/" + spot.icon), true);
             icon.rectTransform.anchorMin = new Vector2(0.12f, 0.20f);
             icon.rectTransform.anchorMax = new Vector2(0.88f, 0.94f);
             icon.rectTransform.offsetMin = icon.rectTransform.offsetMax = Vector2.zero;
@@ -519,7 +521,6 @@ namespace RootedEchoes.Rooms
                     break;
             }
 
-            SaveState();
             RefreshUI();
         }
 
@@ -582,6 +583,12 @@ namespace RootedEchoes.Rooms
 
         private void ShowHint()
         {
+            if (SaveManager.Profile != null && !SaveManager.Profile.settings.hintMode)
+            {
+                SetStatus("Hint Mode is turned off in Settings.");
+                return;
+            }
+
             string[] hints =
             {
                 "Examine the floor and the two containers. Objects open when you look closely at them.",
