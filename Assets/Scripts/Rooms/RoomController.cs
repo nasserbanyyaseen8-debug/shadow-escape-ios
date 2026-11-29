@@ -28,6 +28,17 @@ namespace RootedEchoes.Rooms
         private GameObject hintPanel;
         private GameObject keypadPanel;
 
+        private GameObject inspectPanel;
+        private Image inspectArt;
+        private Text inspectTitle;
+        private Button inspectAction;
+        private System.Action inspectSolve;
+        private readonly Button[] dials = new Button[3];
+        private readonly Text[] dialLabels = new Text[3];
+        private readonly int[] dialValues = new int[3];
+        private readonly int[] dialTargets = new int[3];
+        private static readonly string[] Glyphs = { "I", "II", "III", "IV" };
+
         private readonly List<string> inventory = new List<string>();
         private readonly Dictionary<string, Button> hotspots = new Dictionary<string, Button>();
         private readonly bool[] flags = new bool[FlagCount];
@@ -81,6 +92,7 @@ namespace RootedEchoes.Rooms
             BuildInventory();
             BuildHintPanel();
             BuildKeypad();
+            BuildInspectPanel();
         }
 
         public System.Action OnMenu;
@@ -185,6 +197,135 @@ namespace RootedEchoes.Rooms
             keypadPanel.SetActive(false);
         }
 
+        /// <summary>
+        /// Cinematic close-up layer. Clicking a room hotspot zooms into an
+        /// original object image; mechanical doors expose three rotating dials.
+        /// </summary>
+        private void BuildInspectPanel()
+        {
+            RectTransform panel = UiFactory.Centered(root, "InspectPanel", new Vector2(1500f, 940f), Vector2.zero);
+            Image bg = UiFactory.CreateImage(panel, "Backdrop", new Color(0.01f, 0.02f, 0.025f, 0.985f));
+            bg.type = Image.Type.Sliced;
+            bg.raycastTarget = true;
+            inspectPanel = panel.gameObject;
+
+            inspectArt = UiFactory.CreateImage(panel, "CloseUp", Color.white);
+            inspectArt.raycastTarget = false;
+            inspectArt.rectTransform.anchorMin = new Vector2(0.04f, 0.14f);
+            inspectArt.rectTransform.anchorMax = new Vector2(0.96f, 0.88f);
+            inspectArt.rectTransform.offsetMin = inspectArt.rectTransform.offsetMax = Vector2.zero;
+
+            inspectTitle = UiFactory.CreateText(panel, "InspectTitle", string.Empty, 38, GameConstants.Gold,
+                TextAnchor.MiddleCenter, FontStyle.Bold);
+            inspectTitle.rectTransform.anchorMin = new Vector2(0f, 0.88f);
+            inspectTitle.rectTransform.anchorMax = new Vector2(1f, 0.98f);
+            inspectTitle.rectTransform.offsetMin = inspectTitle.rectTransform.offsetMax = Vector2.zero;
+
+            for (int i = 0; i < 3; i++)
+            {
+                RectTransform dial = UiFactory.Centered(panel, "Dial" + (i + 1),
+                    new Vector2(150f, 150f), new Vector2((i - 1) * 250f, 40f));
+                Image face = UiFactory.CreateImage(dial, "Face", new Color(0.06f, 0.12f, 0.12f, 0.97f));
+                Image ring = UiFactory.CreateImage(dial, "Ring", Color.white,
+                    Resources.Load<Sprite>("Art/Items/gear"), false);
+                ring.raycastTarget = false;
+                Text glyph = UiFactory.CreateText(dial, "Glyph", Glyphs[0], 40, GameConstants.Paper,
+                    TextAnchor.MiddleCenter, FontStyle.Bold);
+                glyph.rectTransform.anchorMin = new Vector2(0f, 0f);
+                glyph.rectTransform.anchorMax = new Vector2(1f, 1f);
+                glyph.rectTransform.offsetMin = glyph.rectTransform.offsetMax = Vector2.zero;
+                Button button = dial.gameObject.AddComponent<Button>();
+                button.targetGraphic = face;
+                int index = i;
+                button.onClick.AddListener(() => RotateDial(index));
+                dials[i] = button;
+                dialLabels[i] = glyph;
+            }
+
+            inspectAction = UiFactory.CreateButton(panel, "Interact", "Take", () => InspectInteract(),
+                new Color(0.70f, 0.58f, 0.32f, 0.97f), new Vector2(360f, 82f),
+                new Vector2(0f, -250f), new Vector2(0.5f, 0.5f), 32);
+
+            UiFactory.CreateButton(panel, "CloseInspect", "Back to room", () => inspectPanel.SetActive(false),
+                new Color(0.16f, 0.26f, 0.25f, 0.97f), new Vector2(320f, 68f),
+                new Vector2(0f, 26f), new Vector2(0.5f, 0f), 26);
+
+            inspectPanel.SetActive(false);
+        }
+
+        private void OpenInspect(string heading, string artName, int[] targets, System.Action solve)
+        {
+            inspectTitle.text = heading;
+            Sprite art = Resources.Load<Sprite>("Art/Inspect/" + artName);
+            inspectArt.sprite = art;
+            inspectArt.enabled = art != null;
+            inspectSolve = solve;
+
+            bool hasDials = targets != null;
+            for (int i = 0; i < 3; i++)
+            {
+                dialValues[i] = 0;
+                dialLabels[i].text = Glyphs[0];
+                dials[i].gameObject.SetActive(hasDials);
+                if (hasDials) dialTargets[i] = Mathf.Clamp(targets[i], 0, Glyphs.Length - 1);
+            }
+            inspectAction.gameObject.SetActive(!hasDials);
+            inspectPanel.SetActive(true);
+        }
+
+        private void RotateDial(int index)
+        {
+            dialValues[index] = (dialValues[index] + 1) % Glyphs.Length;
+            dialLabels[index].text = Glyphs[dialValues[index]];
+            AudioController.Instance?.Tactile("tap");
+            for (int i = 0; i < 3; i++)
+                if (dialValues[i] != dialTargets[i]) return;
+
+            System.Action solved = inspectSolve;
+            inspectSolve = null;
+            inspectPanel.SetActive(false);
+            AudioController.Instance?.Tactile("door");
+            if (solved != null) solved();
+        }
+
+        private void InspectInteract()
+        {
+            System.Action solved = inspectSolve;
+            inspectSolve = null;
+            inspectPanel.SetActive(false);
+            AudioController.Instance?.Tactile("pickup");
+            if (solved != null) solved();
+        }
+
+        private static int[] TargetsFromCode(string code)
+        {
+            int[] result = new int[3];
+            for (int i = 0; i < 3; i++)
+            {
+                int digit = i < code.Length ? (code[i] - '0') : 0;
+                result[i] = Mathf.Abs(digit) % Glyphs.Length;
+            }
+            return result;
+        }
+
+        private static int[] TargetsFromAssembly(string name)
+        {
+            int[] result = new int[3];
+            string value = string.IsNullOrEmpty(name) ? "Root" : name;
+            for (int i = 0; i < 3; i++)
+            {
+                char c = value[Mathf.Min(i * 2 + 1, value.Length - 1)];
+                result[i] = Mathf.Abs((int)c) % Glyphs.Length;
+            }
+            return result;
+        }
+
+        private static string GlyphLine(string code)
+        {
+            int[] targets = TargetsFromCode(code);
+            return Glyphs[targets[0]] + " · " + Glyphs[targets[1]] + " · " + Glyphs[targets[2]];
+        }
+
         private void KeypadPress(string key)
         {
             if (key == "C")
@@ -236,6 +377,8 @@ namespace RootedEchoes.Rooms
             keypadBuffer = string.Empty;
             if (hintPanel != null) hintPanel.SetActive(false);
             if (keypadPanel != null) keypadPanel.SetActive(false);
+            if (inspectPanel != null) inspectPanel.SetActive(false);
+            inspectSolve = null;
 
             string state = SaveManager.GetStageState(chapter, roomIndex);
             for (int i = 0; i < FlagCount; i++)
@@ -295,51 +438,69 @@ namespace RootedEchoes.Rooms
                 case "hidden":
                     if (!flags[0])
                     {
-                        flags[0] = true;
-                        AddItem(room.hiddenItem);
-                        SetStatus("You found " + RoomGenerator.ItemName(room.hiddenItem) + ".");
+                        OpenInspect("Loose floorboard", "floorboard", null, () =>
+                        {
+                            flags[0] = true;
+                            AddItem(room.hiddenItem);
+                            SetStatus("You found " + RoomGenerator.ItemName(room.hiddenItem) + ".");
+                            SaveState();
+                            RefreshUI();
+                        });
                     }
                     else SetStatus("Nothing else hides there.");
                     break;
 
                 case "sourceA":
                     if (flags[1]) SetStatus("The container is already open.");
-                    else if (selected == room.hiddenItem || room.kind == RoomPuzzleKind.Code)
+                    else if (room.kind == RoomPuzzleKind.Assembly && selected != room.hiddenItem)
                     {
-                        if (room.kind == RoomPuzzleKind.Assembly)
-                        {
-                            if (selected != room.hiddenItem)
-                            {
-                                SetStatus("It is stuck. A smaller object might release it.");
-                                break;
-                            }
-                            RemoveItem(selected);
-                            selected = null;
-                        }
-                        flags[1] = true;
-                        AddItem(room.itemA);
-                        SetStatus("Inside: " + RoomGenerator.ItemName(room.itemA) + ".");
+                        SetStatus("It is stuck. A smaller object might release it.");
                     }
-                    else SetStatus("It is stuck. A smaller object might release it.");
+                    else
+                    {
+                        OpenInspect("Carved drawer", "drawer", null, () =>
+                        {
+                            if (room.kind == RoomPuzzleKind.Assembly)
+                            {
+                                RemoveItem(selected);
+                                selected = null;
+                            }
+                            flags[1] = true;
+                            AddItem(room.itemA);
+                            SetStatus("Inside: " + RoomGenerator.ItemName(room.itemA) + ".");
+                            SaveState();
+                            RefreshUI();
+                        });
+                    }
                     break;
 
                 case "sourceB":
                     if (flags[2]) SetStatus("Only dust remains.");
                     else
                     {
-                        flags[2] = true;
-                        AddItem(room.itemB);
-                        SetStatus("You picked up " + RoomGenerator.ItemName(room.itemB) + ".");
+                        OpenInspect("Dusty shelf", "shelf", null, () =>
+                        {
+                            flags[2] = true;
+                            AddItem(room.itemB);
+                            SetStatus("You picked up " + RoomGenerator.ItemName(room.itemB) + ".");
+                            SaveState();
+                            RefreshUI();
+                        });
                     }
                     break;
 
                 case "note":
-                    if (flags[3]) SetStatus("The note reads: " + room.code + ".");
+                    if (flags[3]) SetStatus("The note reads: " + GlyphLine(room.code) + ".");
                     else
                     {
-                        flags[3] = true;
-                        AddItem("note");
-                        SetStatus("A note. Select it to read the number.");
+                        OpenInspect("Torn note", "note", null, () =>
+                        {
+                            flags[3] = true;
+                            AddItem("note");
+                            SetStatus("A note with three marks. Select it to read them.");
+                            SaveState();
+                            RefreshUI();
+                        });
                     }
                     break;
 
@@ -347,14 +508,14 @@ namespace RootedEchoes.Rooms
                     if (room.kind == RoomPuzzleKind.Code)
                     {
                         if (selected == "note")
-                        {
-                            keypadPanel.SetActive(true);
-                            SetStatus("The note shows: " + room.code + ".");
-                        }
-                        else SetStatus("There is a numbered plate beside the handle.");
+                            OpenInspect("Door mechanism", "door_mechanism",
+                                TargetsFromCode(room.code), UnlockDoor);
+                        else SetStatus("Three marked dials sit beside the handle. The note shows their order.");
                     }
-                    else if (selected == "assembly") UnlockDoor();
-                    else SetStatus("The door has a small socket shaped like two joined pieces.");
+                    else if (selected == "assembly")
+                        OpenInspect("Door mechanism", "door_mechanism",
+                            TargetsFromAssembly(room.combinedName), UnlockDoor);
+                    else SetStatus("The door has a socket shaped like two joined pieces.");
                     break;
             }
 
@@ -423,13 +584,13 @@ namespace RootedEchoes.Rooms
         {
             string[] hints =
             {
-                "Examine the floor and the two containers. Something small opens something stuck.",
+                "Examine the floor and the two containers. Objects open when you look closely at them.",
                 room.kind == RoomPuzzleKind.Assembly
-                    ? "Use the found object on the left container, then combine both pieces in your inventory."
-                    : "The torn note carries the three digits. Select it, then use the door's plate.",
+                    ? "Use the found object on the left drawer, then combine both pieces in your inventory."
+                    : "The torn note carries three marks. Select it, then turn the three door dials.",
                 room.kind == RoomPuzzleKind.Assembly
-                    ? "The assembled piece goes into the door's central socket."
-                    : "The code is " + room.code + ". Enter it on the door plate."
+                    ? "Use the assembly on the door and turn the rings until all three marks match."
+                    : "The dial marks are " + GlyphLine(room.code) + ". Set the door to that order."
             };
             int level = Mathf.Clamp(SaveManager.NextHintLevel(chapter, roomIndex), 0, 2);
             hintText.text = hints[level];

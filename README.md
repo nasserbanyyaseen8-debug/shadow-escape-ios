@@ -1,79 +1,50 @@
-# Rooted Echoes — A Puzzle Dream
+# Hidden Rooms by Nasser — a first-person puzzle adventure
 
-An original, atmospheric puzzle game for iPhone and iPad. The repository contains the **Unity 2D URP** authoring project and a native **SwiftUI** build that ships the full campaign without requiring a Unity license. Five chapters, **sixty multi-stage puzzles per chapter — 300 puzzles total**. Designed for slow, multi-day play with automatic per-stage saves and progressive hints.
+An original landscape iOS puzzle game built in Unity 2D URP. You stand **inside** each room, look around, examine objects, collect them, combine pieces in your inventory, solve locks and move through the door. Five chapters × **12 rooms = 60 first-person rooms**, designed for slow, multi-day play. Automatic per-room saves, progressive hints and Continue Journey are included.
 
 **Developer / Creator / Designer:** Nasser  
 **Exact credits:** `All rights reserved by Nasser` · `Designed & developed by Nasser`
 
 ## Originality notice
 
-All puzzle mechanics, level layouts, artwork images, silhouettes, emblems, shapes, names, UI layouts, music and code in this project are original works created for this game. No assets, designs, puzzle layouts, or exact mechanics from `Her Trees - Puzzle Dream` or any other existing game are copied or reused. The six full-bleed backdrops and app icon are generated procedurally for this title; the menu loop, five chapter loops and long ambience are original synthesized WAV material. The bundled Noto Sans Arabic font is licensed under the SIL Open Font License (see `Assets/Resources/Fonts/OFL.txt`).
+Every room image, item icon, hotspot layout, puzzle solution, name, UI layout, music and line of code here was generated for this game. Nothing was copied from an existing game or asset pack. The 60 room backdrops and 21 item icons are drawn procedurally with PIL; music and effects are original synthesized WAV material. The bundled Noto Sans Arabic font is licensed under the SIL Open Font License (`Assets/Resources/Fonts/OFL.txt`).
 
-## What is included
+## Gameplay
 
-- Full-bleed animated original title/splash with an Arabic bottom loading indicator; the native main menu appears automatically in ~4 seconds, with a hard 15-second cap — no browser chrome, address bar, or web wrapper.
-- Dedicated `SafeAreaHandler.cs` for notch, Dynamic Island, rounded corners, iPhone and iPad.
-- Main Menu: Continue Journey, New Journey, Chapters 1–5, Settings (Music / SFX / Ambience / Hint Mode), Credits (© Nasser).
-- In-game HUD: Pause/Menu, Reset Puzzle, Progressive Hint, Audio Mute.
-- Pause, Stage Complete, Chapter Complete, and Finale overlays with progress and © Nasser.
-- URP 2D renderer, global 2D light, full-bleed original PNG backdrops, layered procedural parallax, soft silhouettes, gentle ambient particles, distinct palette per chapter.
-- Original audio: 2-minute menu loop, five chapter-specific 96–108 second music loops, a 64-second ambience loop, plus nine tactile one-shot effects. Long loops stream as AAC; short effects stay PCM.
-- Chapter-select cards display the five original chapter artworks; the title screen uses its own original splash image.
-- `SaveManager.cs`, `CampaignManager.cs`, base `PuzzleController.cs`, chapter-specific controllers, `SafeAreaHandler.cs`, `MainMenuController.cs`, `HUDController.cs`, `CreditsController.cs`.
-- `.gitignore` excluding `Library/`, `Temp/`, `Obj/`, `Builds/`, `Logs/`, `UserSettings/`.
-- `.github/workflows/build-ios-ipa.yml` producing an **unsigned standalone `.ipa`** artifact, ready for the developer to sign with their own certificate.
-
-## Chapters
-
-1. **Awakening & Rooted Echoes** — observation, echo sequences, beam/reflection routing, layered gate locks, clue tracing.
-2. **Shifting Tides & Harmonic Stones** — resonance sequences, current redirection, water locks, multi-state switch networks.
-3. **Mirror of Twilight & Astral Glyphs** — symbol deduction, light/shadow alignment, multi-part locks.
-4. **Fractured Canopy & Temporal Loom** — interconnected networks, cyclic phases, multi-move planning.
-5. **The Final Sanctuary & Grand Synthesis** — combined multi-phase finale using every earlier mechanic.
+- Full-screen first-person room view with original perspective artwork and clickable hotspots.
+- Search a loose board / rug, open a stuck container with the found object, collect a second piece, combine both pieces in the inventory, then use the assembly on the door.
+- Every fourth room is a code-lock room: find the torn note, read the three digits, enter them on the door plate.
+- Inventory with selectable slots, item names and descriptions; "tap item, then tap another" assembly.
+- Three levels of progressive hints per room, non-spoiling until the final level.
+- Native landscape UI: main menu, chapter select, settings, credits, pause / room-complete / chapter-complete / finale overlays.
+- Animated title splash with an Arabic loading indicator; main menu appears in ~4 seconds, hard 14-second cap, tap to skip.
+- `SafeAreaHandler.cs` keeps UI inside the notch / Dynamic Island / rounded corners while artwork stays full-bleed.
+- Original audio: menu loop, five chapter loops, ambience loop and tactile one-shot effects.
+- Per-room save/load, Continue Journey, chapter unlock progression.
 
 ## Unity project
 
 - Unity Editor: `6000.0.85f2`
-- Render Pipeline: URP `17.0.3` with the URP 2D Renderer asset generated by `Assets/Editor/BuildScript.cs`
-- UI: uGUI `2.0.0`
-- Scene: `Assets/Scenes/Game.unity` (generated automatically by the build script)
+- Render Pipeline: URP `17.0.3`, uGUI `2.0.0`
+- Bundle ID: `com.nasser.shadowescape`
+- Product name: `Hidden Rooms by Nasser`
+- Scene: `Assets/Scenes/Game.unity` (generated by the build script)
 - Build method: `RootedEchoes.Editor.BuildScript.PerformIOSBuild`
+- Orientation: Landscape Left + Landscape Right only; portrait disabled; fullscreen.
 
-Open the folder in Unity Hub. On first open Unity imports packages and generated assets. To build manually, choose **Rooted Echoes → Build iOS**; the Xcode project is written to `build/iOS`.
+Open the folder in Unity Hub. To build manually choose **Rooted Echoes → Build iOS**; the Xcode project is written to `build/iOS`.
 
-## iOS Player Settings — step-by-step
+## iOS metadata
 
-1. Open **Edit → Project Settings → Player**.
-2. **Company Name:** `Nasser`
-3. **Product Name:** `Rooted Echoes`
-4. **Bundle Identifier (iOS):** `com.nasser.shadowescape`
-5. **Version:** `1.0.0`; **Build:** `1`
-6. **Default Orientation:** `Landscape Left` with auto-rotation to `Landscape Right` only. Portrait is disabled; every screen has a landscape layout.
-7. **Fullscreen Mode:** `Full Screen Window` (iOS is native full-screen by default; never use a web wrapper).
-8. **Run In Background:** on (ambient audio continues softly).
-9. **Status Bar:** hidden/black on black so the title screen stays full-bleed. Safe area is handled in code by `SafeAreaHandler.cs`.
-10. **Minimum iOS Version:** iOS 13.0 or newer.
-11. **Icon:** `Assets/Resources/AppIcon.png` is assigned to iOS by the build script.
-12. **Other Settings → Active Input Handling:** `Input Manager (Old)` or `Both`. The generated UI uses uGUI's `StandaloneInputModule`.
-13. **Identifying / Metadata:** credit **Nasser** as Developer, Creator, and Designer in App Store Connect. Include the originality notice above in the App Store description. `IOSMetadataPostProcessor.cs` also writes the exact credits and originality notice into the generated `Info.plist`.
-14. **Signing:** CI produces an **unsigned** IPA; sign it locally with your own Apple certificate. No certificate or provisioning profile is uploaded to GitHub.
-
-The build script also applies these values automatically before building: bundle ID, company/product names, version/build, orientation, icon, URP asset, 2D renderer, and global 2D light.
+`IOSMetadataPostProcessor.cs` writes `All rights reserved by Nasser`, `Designed & developed by Nasser`, Developer/Creator/Designer `Nasser`, the originality notice, fullscreen flag and both landscape orientation arrays into `Info.plist`. In App Store Connect, credit **Nasser** as Developer, Creator and Designer.
 
 ## GitHub Actions
 
-Two workflows produce the same unsigned IPA artifact name, `RootedEchoes-unsigned-IPA`:
-
-1. `.github/workflows/build-ios-ipa.yml` — **primary Unity/C# build.** Builds the Unity project with `game-ci/unity-builder@v6` / GameCI CLI `v0.1.77`, forcing Personal activation with `GAME_CI_UNITY_LICENSING_METHOD=personal` and `UNITY_EMAIL` + `UNITY_PASSWORD`, then packages the Xcode output unsigned on `macos-latest`. This is the requested Unity deliverable.
-2. `.github/workflows/build-native-ipa.yml` — backup SwiftUI build in `NativeiOS/RootedEchoes` on `macos-latest` using `xcodegen` and `CODE_SIGNING_ALLOWED=NO`. No secrets at all.
-
-Both jobs build with `CODE_SIGNING_ALLOWED=NO`, zip `Payload/` into `RootedEchoes-unsigned.ipa`, and upload it as artifact `RootedEchoes-unsigned-IPA`. No Apple certificate or provisioning profile is needed in CI. Sign the downloaded IPA locally with your own certificate when ready.
-
-The Unity build now carries the full 300-puzzle campaign: each chapter keeps its hand-authored opening stages and `ProceduralPuzzleFactory.cs` deterministically fills it to 60 original stages. Puzzles grow from small opening boards to 6×6 networks with 10–24-step sequences, targeting roughly two hours of continuous play per chapter (about ten hours total). All six mechanics, per-stage saves, Continue Journey, progressive hints, Settings, Credits, and the exact Nasser credits are implemented in C#/uGUI with a landscape-only native layout. The native SwiftUI implementation remains as a no-license backup with the same 5 × 60 structure.
+`.github/workflows/build-ios-ipa.yml` is the primary Unity/C# build. It uses GameCI `v6` / CLI `v0.1.77` with Personal licensing via `UNITY_EMAIL` + `UNITY_PASSWORD`, then packages the Xcode output **unsigned** on `macos-latest` into `RootedEchoes-unsigned.ipa` (artifact `RootedEchoes-unsigned-IPA`). No Apple certificate or provisioning profile is uploaded. A legacy SwiftUI workflow remains as a no-license backup.
 
 ## Signing the downloaded IPA locally
 
-No certificate, profile, or password is sent to GitHub. On a Mac, download `RootedEchoes-unsigned.ipa` and run:
+On a Mac:
 
 ```bash
 chmod +x Scripts/sign-ipa.sh
@@ -84,9 +55,9 @@ chmod +x Scripts/sign-ipa.sh
   Builds/RootedEchoes-signed.ipa
 ```
 
-You can also open the `.ipa` in Xcode Organizer (**Window → Organizer → Distribute App**) and sign with your own team. The bundle identifier is `com.nasser.shadowescape`.
+You can also open the `.ipa` in Xcode Organizer (**Window → Organizer → Distribute App**) and sign with your own team. Bundle ID: `com.nasser.shadowescape`.
 
-See `GIT_SETUP.md` for exact `git init`, push, secret, and workflow-run commands.
+See `GIT_SETUP.md` for repository and workflow commands.
 
 ## Credits
 

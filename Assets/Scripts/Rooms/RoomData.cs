@@ -90,7 +90,7 @@ namespace RootedEchoes.Rooms
             {
                 case "key": return "A small brass key, warm from the drawer.";
                 case "gear": return "Its teeth fit a larger mechanism.";
-                case "note": return "A faded note with a short number sequence.";
+                case "note": return "A faded note with three carefully drawn marks.";
                 case "candle": return "It still smells faintly of cedar smoke.";
                 case "lens": return "Looking through it, hidden marks appear.";
                 case "coin": return "Both sides carry the same root emblem.";

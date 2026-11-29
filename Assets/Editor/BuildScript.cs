@@ -218,7 +218,7 @@ namespace RootedEchoes.Editor
             PlayerSettings.companyName = GameConstants.Company;
             PlayerSettings.productName = GameConstants.Product;
             PlayerSettings.bundleVersion = "1.0.0";
-            PlayerSettings.iOS.buildNumber = "5";
+            PlayerSettings.iOS.buildNumber = "6";
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, GameConstants.BundleId);
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, GameConstants.BundleId);
 
