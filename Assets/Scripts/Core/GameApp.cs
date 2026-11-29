@@ -1,6 +1,6 @@
 using System.Collections;
 using RootedEchoes.Art;
-using RootedEchoes.Puzzles;
+using RootedEchoes.Rooms;
 using RootedEchoes.UI;
 using RootedEchoes.World;
 using UnityEngine;
@@ -9,15 +9,15 @@ using UnityEngine.UI;
 namespace RootedEchoes.Core
 {
     /// <summary>
-    /// Single-scene native app coordinator. It creates the full-bleed artwork,
-    /// safe-area UI, all controllers and the chapter modules at runtime, then
-    /// routes menu / puzzle / overlay transitions.
+    /// Single-scene coordinator for the first-person room adventure. It builds
+    /// the native UI, the animated title splash, all menus and the room view,
+    /// then routes chapter / room / overlay transitions.
     /// </summary>
     public sealed class GameApp : MonoBehaviour
     {
         public static GameApp Instance { get; private set; }
 
-        private enum NextAction { None, NextStage, NextChapter, MainMenu }
+        private enum NextAction { None, NextRoom, NextChapter, MainMenu }
 
         private CampaignManager campaign;
         private Canvas canvas;
@@ -33,17 +33,15 @@ namespace RootedEchoes.Core
         private RectTransform chapterScreen;
         private RectTransform settingsScreen;
         private RectTransform creditsScreen;
-        private RectTransform puzzleScreen;
+        private RectTransform roomScreen;
         private RectTransform overlayScreen;
 
         private MainMenuController mainMenu;
         private ChapterSelectController chapterSelect;
         private SettingsController settings;
         private CreditsController credits;
-        private HUDController hud;
-        private PuzzleController puzzle;
+        private RoomController room;
         private OverlayController overlay;
-        private PuzzleChapterController[] chapters;
 
         private NextAction nextAction;
         private Image loadingFill;
@@ -51,8 +49,7 @@ namespace RootedEchoes.Core
         private bool titleExitStarted;
         private float appStartTime;
 
-        // The splash stays visible briefly, but the main menu is guaranteed
-        // within 15 seconds even if a warm-up step misbehaves.
+        // The animated splash stays, but the menu is guaranteed within 15 seconds.
         private const float MinSplashSeconds = 3.4f;
         private const float MaxSplashSeconds = 14f;
 
@@ -72,7 +69,6 @@ namespace RootedEchoes.Core
             campaign.LoadLastPosition();
 
             AudioController.Create(gameObject).ApplySettings(SaveManager.Profile.settings);
-            CreateChapterModules();
             BuildCanvas();
             BuildWorld();
             BuildScreens();
@@ -80,25 +76,11 @@ namespace RootedEchoes.Core
             ShowTitleScreen();
         }
 
-        private void CreateChapterModules()
-        {
-            chapters = new PuzzleChapterController[]
-            {
-                gameObject.AddComponent<Chapter1Controller>(),
-                gameObject.AddComponent<Chapter2Controller>(),
-                gameObject.AddComponent<Chapter3Controller>(),
-                gameObject.AddComponent<Chapter4Controller>(),
-                gameObject.AddComponent<Chapter5Controller>()
-            };
-        }
-
         private void BuildCanvas()
         {
             canvas = UiFactory.CreateCanvas("NativeCanvas");
 
             fullBleed = UiFactory.Stretch(canvas.transform, "FullBleedArtwork");
-            // The real artwork lives in the world behind the overlay canvas.
-            // This translucent veil only unifies the image with the UI palette.
             artworkBackground = UiFactory.CreateImage(fullBleed, "AtmosphereVeil",
                 new Color(1f, 1f, 1f, 0.14f));
             artworkBackground.sprite = ProceduralArtFactory.Gradient("veil",
@@ -111,9 +93,7 @@ namespace RootedEchoes.Core
                 typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(CanvasGroup));
             RectTransform fadeRect = fadeGo.GetComponent<RectTransform>();
             fadeRect.SetParent(canvas.transform, false);
-            fadeRect.anchorMin = Vector2.zero;
-            fadeRect.anchorMax = Vector2.one;
-            fadeRect.offsetMin = fadeRect.offsetMax = Vector2.zero;
+            UiFactory.Fill(fadeRect);
             Image fadeImage = fadeGo.GetComponent<Image>();
             fadeImage.color = GameConstants.DeepInk;
             fadeImage.raycastTarget = false;
@@ -129,9 +109,7 @@ namespace RootedEchoes.Core
             GameObject moteGo = new GameObject("AmbientParticles", typeof(RectTransform));
             RectTransform moteLayer = moteGo.GetComponent<RectTransform>();
             moteLayer.SetParent(fullBleed, false);
-            moteLayer.anchorMin = Vector2.zero;
-            moteLayer.anchorMax = Vector2.one;
-            moteLayer.offsetMin = moteLayer.offsetMax = Vector2.zero;
+            UiFactory.Fill(moteLayer);
             particles = moteGo.AddComponent<AmbientParticles>();
             particles.Init(moteLayer, campaign.ChapterIndex);
         }
@@ -143,7 +121,7 @@ namespace RootedEchoes.Core
             chapterScreen = CreateScreen("ChapterSelectScreen");
             settingsScreen = CreateScreen("SettingsScreen");
             creditsScreen = CreateScreen("CreditsScreen");
-            puzzleScreen = CreateScreen("PuzzleScreen");
+            roomScreen = CreateScreen("RoomScreen");
             overlayScreen = CreateScreen("OverlayScreen");
 
             BuildTitle();
@@ -155,12 +133,8 @@ namespace RootedEchoes.Core
             settings.Setup(settingsScreen);
             credits = creditsScreen.gameObject.AddComponent<CreditsController>();
             credits.Setup(creditsScreen);
-
-            puzzle = puzzleScreen.gameObject.AddComponent<PuzzleController>();
-            puzzle.Setup(puzzleScreen);
-            hud = puzzleScreen.gameObject.AddComponent<HUDController>();
-            hud.Setup(puzzleScreen);
-
+            room = roomScreen.gameObject.AddComponent<RoomController>();
+            room.Setup(roomScreen);
             overlay = overlayScreen.gameObject.AddComponent<OverlayController>();
             overlay.Setup(overlayScreen);
         }
@@ -172,26 +146,24 @@ namespace RootedEchoes.Core
 
         private void BuildTitle()
         {
-            // Darken the moving artwork enough that the indicator is readable,
-            // while keeping the animated splash visible behind it.
             Image veil = UiFactory.CreateImage(titleScreen, "SplashVeil",
                 new Color(0.015f, 0.03f, 0.035f, 0.52f));
             veil.raycastTarget = false;
 
             RectTransform area = UiFactory.Centered(titleScreen, "TitleArea",
                 new Vector2(1240f, 460f), new Vector2(0f, 255f));
-            Text title = UiFactory.CreateText(area, "Title", "ROOTED ECHOES", 76, GameConstants.Paper,
+            Text title = UiFactory.CreateText(area, "Title", "HIDDEN ROOMS", 78, GameConstants.Paper,
                 TextAnchor.MiddleCenter, FontStyle.Bold);
             title.rectTransform.anchorMin = new Vector2(0f, 0.64f);
             title.rectTransform.anchorMax = new Vector2(1f, 1f);
             title.rectTransform.offsetMin = title.rectTransform.offsetMax = Vector2.zero;
 
-            Text arabic = UiFactory.CreateText(area, "ArabicTitle", "جذور صامتة", 46, GameConstants.Gold);
+            Text arabic = UiFactory.CreateText(area, "ArabicTitle", "الغرف المخفية", 48, GameConstants.Gold);
             arabic.rectTransform.anchorMin = new Vector2(0f, 0.44f);
             arabic.rectTransform.anchorMax = new Vector2(1f, 0.64f);
             arabic.rectTransform.offsetMin = arabic.rectTransform.offsetMax = Vector2.zero;
 
-            Text subtitle = UiFactory.CreateText(area, "Subtitle", "a quiet puzzle dream", 32, GameConstants.Paper);
+            Text subtitle = UiFactory.CreateText(area, "Subtitle", "a first-person puzzle journey", 32, GameConstants.Paper);
             subtitle.rectTransform.anchorMin = new Vector2(0f, 0.27f);
             subtitle.rectTransform.anchorMax = new Vector2(1f, 0.44f);
             subtitle.rectTransform.offsetMin = subtitle.rectTransform.offsetMax = Vector2.zero;
@@ -201,8 +173,6 @@ namespace RootedEchoes.Core
             author.rectTransform.anchorMax = new Vector2(1f, 0.27f);
             author.rectTransform.offsetMin = author.rectTransform.offsetMax = Vector2.zero;
 
-            // Unmistakable bottom loading card. Everything here is a native
-            // uGUI graphic with its own stretched RectTransform.
             RectTransform loadingPanel = UiFactory.Centered(titleScreen, "LoadingPanel",
                 new Vector2(1060f, 240f), new Vector2(0f, -335f));
             Image loadingBg = UiFactory.CreatePanel(loadingPanel, "LoadingPanelBg",
@@ -210,7 +180,7 @@ namespace RootedEchoes.Core
             loadingBg.raycastTarget = false;
 
             Text heading = UiFactory.CreateText(loadingPanel, "LoadingHeading",
-                "جارٍ تجهيز عالم اللعبة...", 40, GameConstants.Gold,
+                "جارٍ تجهيز الغرف...", 40, GameConstants.Gold,
                 TextAnchor.MiddleCenter, FontStyle.Bold);
             heading.rectTransform.anchorMin = new Vector2(0.05f, 0.60f);
             heading.rectTransform.anchorMax = new Vector2(0.95f, 0.94f);
@@ -240,8 +210,6 @@ namespace RootedEchoes.Core
                 new Color(0.76f, 0.66f, 0.42f, 0.96f), new Vector2(440f, 84f),
                 new Vector2(0f, -125f), new Vector2(0.5f, 0.5f), 34);
 
-            // Tap anywhere on the splash to skip. Placed first so it never
-            // blocks the visible Skip button or the loading card.
             RectTransform tapArea = UiFactory.Stretch(titleScreen, "TapAnywhere");
             Image tapSurface = UiFactory.CreateImage(tapArea, "TapSurface",
                 new Color(1f, 1f, 1f, 0f), null, true);
@@ -255,11 +223,9 @@ namespace RootedEchoes.Core
         {
             mainMenu.OnContinue = () => Go(() =>
             {
-                // Fresh install: no saved journey yet, so start from stage 1
-                // instead of leaving the button disabled with no explanation.
                 if (!SaveManager.HasJourney()) campaign.StartChapter(0);
                 else campaign.LoadLastPosition();
-                StartPuzzleImmediate(campaign.ChapterIndex, campaign.StageIndex);
+                StartRoomImmediate(campaign.ChapterIndex, campaign.StageIndex);
             });
             mainMenu.OnNewJourney = () => Go(() =>
             {
@@ -277,19 +243,8 @@ namespace RootedEchoes.Core
             settings.OnBack = () => Go(ShowMainImmediate);
             credits.OnBack = () => Go(ShowMainImmediate);
 
-            hud.OnPause = () =>
-            {
-                nextAction = NextAction.None;
-                overlay.ShowPause(campaign.ProgressLabel());
-            };
-            hud.OnReset = () => puzzle.ResetPuzzle();
-            hud.OnHint = () => puzzle.ShowHint();
-            hud.OnMute = () =>
-            {
-                AudioController.Instance?.ToggleMute();
-                hud.SetInfo(GameConstants.ChapterTitles[campaign.ChapterIndex], campaign.StageIndex,
-                    GameConstants.StagesPerChapter);
-            };
+            room.OnSolved = OnRoomSolved;
+            room.OnMenu = () => Go(ShowMainImmediate);
 
             overlay.OnResume = () => overlay.Hide();
             overlay.OnMenu = () => Go(ShowMainImmediate);
@@ -298,12 +253,12 @@ namespace RootedEchoes.Core
                 overlay.Hide();
                 switch (nextAction)
                 {
-                    case NextAction.NextStage:
-                        StartPuzzleImmediate(campaign.ChapterIndex, campaign.StageIndex);
+                    case NextAction.NextRoom:
+                        StartRoomImmediate(campaign.ChapterIndex, campaign.StageIndex);
                         break;
                     case NextAction.NextChapter:
                         campaign.AdvanceToNextChapter();
-                        StartPuzzleImmediate(campaign.ChapterIndex, campaign.StageIndex);
+                        StartRoomImmediate(campaign.ChapterIndex, campaign.StageIndex);
                         break;
                     default:
                         ShowMainImmediate();
@@ -327,9 +282,6 @@ namespace RootedEchoes.Core
         private IEnumerator LoadingRoutine()
         {
             float start = Time.unscaledTime;
-
-            // Let the first animated frame render, then advance the indicator
-            // through the real warm-up steps. No fake multi-minute delay.
             yield return null;
             SetLoadingProgress(0.22f);
             ArtLibrary.Title();
@@ -341,7 +293,6 @@ namespace RootedEchoes.Core
             yield return null;
 
             SetLoadingProgress(0.72f);
-            // Chapter modules already generated their 60-stage tables in Awake.
             yield return null;
 
             float elapsed = Time.unscaledTime - start;
@@ -353,7 +304,6 @@ namespace RootedEchoes.Core
             ExitTitleWhenReady();
         }
 
-        /// <summary>Hard cap: the menu must appear within 15 seconds.</summary>
         private IEnumerator LoadingWatchdog()
         {
             float start = Time.unscaledTime;
@@ -391,7 +341,7 @@ namespace RootedEchoes.Core
 
         private void ShowScreen(RectTransform screen)
         {
-            RectTransform[] all = { titleScreen, mainScreen, chapterScreen, settingsScreen, creditsScreen, puzzleScreen };
+            RectTransform[] all = { titleScreen, mainScreen, chapterScreen, settingsScreen, creditsScreen, roomScreen };
             foreach (RectTransform rt in all)
                 if (rt != null) rt.gameObject.SetActive(rt == screen);
 
@@ -424,21 +374,18 @@ namespace RootedEchoes.Core
         private void StartChapterImmediate(int chapter)
         {
             campaign.StartChapter(chapter);
-            StartPuzzleImmediate(chapter, 0);
+            StartRoomImmediate(chapter, 0);
         }
 
-        private void StartPuzzleImmediate(int chapter, int stage)
+        private void StartRoomImmediate(int chapter, int roomIndex)
         {
             if (!SaveManager.IsChapterUnlocked(chapter)) return;
 
-            campaign.StartStage(chapter, stage);
+            campaign.StartStage(chapter, roomIndex);
             SetPalette(chapter);
             AudioController.Instance?.SetMusicChapter(chapter);
-            ShowScreen(puzzleScreen);
-            hud.SetInfo(GameConstants.ChapterTitles[chapter], stage, GameConstants.StagesPerChapter);
-
-            PuzzleChapterController chapterController = chapters[Mathf.Clamp(chapter, 0, chapters.Length - 1)];
-            puzzle.Initialize(chapter, stage, chapterController.Stages, OnPuzzleSolved);
+            ShowScreen(roomScreen);
+            room.Enter(chapter, roomIndex);
         }
 
         private void SetPalette(int chapter)
@@ -449,10 +396,10 @@ namespace RootedEchoes.Core
             SetVeilTint(accent, 0.17f);
         }
 
-        private void OnPuzzleSolved()
+        private void OnRoomSolved()
         {
             int solvedChapter = campaign.ChapterIndex;
-            int solvedStage = campaign.StageIndex;
+            int solvedRoom = campaign.StageIndex;
             bool chapterFinished = campaign.CompleteCurrentStage();
             string progress = campaign.ProgressLabel();
             RefreshMenus();
@@ -469,15 +416,12 @@ namespace RootedEchoes.Core
             }
             else
             {
-                nextAction = NextAction.NextStage;
-                overlay.ShowStageComplete(solvedStage, progress);
+                nextAction = NextAction.NextRoom;
+                overlay.ShowStageComplete(solvedRoom, progress);
             }
         }
 
-        /// <summary>
-        /// Independent failsafe: even if a warm-up coroutine is interrupted,
-        /// the player always reaches the main menu within the 14 second cap.
-        /// </summary>
+        /// <summary>Independent failsafe for the animated splash.</summary>
         private void Update()
         {
             if (!titleExitStarted && titleScreen != null && titleScreen.gameObject.activeSelf &&

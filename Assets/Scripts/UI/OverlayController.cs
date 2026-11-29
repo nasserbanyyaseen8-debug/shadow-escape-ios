@@ -78,8 +78,8 @@ namespace RootedEchoes.UI
 
         public void ShowStageComplete(int stage, string progress)
         {
-            Configure("ECHO SETTLED", "Puzzle " + (stage + 1) + " solved. The path ahead is clearer.\n\n" + progress,
-                "Next Puzzle", false, true);
+            Configure("ROOM CLEARED", "Room " + (stage + 1) + " is behind you. The next door is open.\n\n" + progress,
+                "Next Room", false, true);
         }
 
         public void ShowChapterComplete(int chapter, string progress)

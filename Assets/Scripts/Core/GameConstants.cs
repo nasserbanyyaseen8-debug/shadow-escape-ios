@@ -7,7 +7,7 @@ namespace RootedEchoes.Core
     {
         public const string BundleId = "com.nasser.shadowescape";
         public const string Company = "Nasser";
-        public const string Product = "Rooted Echoes";
+        public const string Product = "Hidden Rooms by Nasser";
         public const string CreditsLine1 = "All rights reserved by Nasser";
         public const string CreditsLine2 = "Designed & developed by Nasser";
         public const string OriginalityNotice =
@@ -15,10 +15,10 @@ namespace RootedEchoes.Core
             "No assets or exact designs from existing games are copied or reused.";
 
         public const int ChapterCount = 5;
-        public const int StagesPerChapter = 60;
-        // Design target: 60 increasingly long stages per chapter ≈ 120 minutes
-        // of continuous play, for roughly ten hours across the five chapters.
-        public const int TargetMinutesPerChapter = 120;
+        public const int StagesPerChapter = 12;
+        // Twelve hand-directed first-person rooms per chapter; each room needs
+        // searching, item assembly and a lock, so the campaign lasts hours.
+        public const int TargetMinutesPerChapter = 90;
 
         public static readonly string[] ChapterTitles =
         {
