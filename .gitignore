@@ -1,0 +1,64 @@
+# Unity generated folders (never commit)
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/[Cc]aptures/
+/[Aa]rtifacts/
+
+# Unity cache / imported meta
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.asset.converted
+
+# Mono / Visual Studio
+.vs/
+.vscode/
+.idea/
+*.DotSettings.user
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.local
+
+# Xcode / iOS signing material (secrets belong in GitHub Actions, not Git)
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.xcarchive
+*.ipa
+*.app
+!*.wav
+
+# Unity crash / profiler data
+sysinfo.txt
+crashlytics-build.properties
+stacktrace.log
+Editor.log
+Editor-prev.log
+
+# Keep these
+!Assets/**/*.meta
+!ProjectSettings/**
+!Packages/manifest.json
+!Packages/packages-lock.json

@@ -1,0 +1,63 @@
+using System;
+using RootedEchoes.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace RootedEchoes.UI
+{
+    /// <summary>Chapter list with honest progress and lock state.</summary>
+    public sealed class ChapterSelectController : MonoBehaviour
+    {
+        public Action<int> OnChapterSelected;
+        public Action OnBack;
+
+        private readonly Button[] buttons = new Button[GameConstants.ChapterCount];
+
+        public void Setup(RectTransform root)
+        {
+            UiFactory.CreateImage(root, "ChaptersVeil", new Color(0.015f, 0.025f, 0.03f, 0.93f));
+
+            Text title = UiFactory.CreateText(root, "Title", "CHAPTERS", 58, GameConstants.Gold,
+                TextAnchor.MiddleCenter, FontStyle.Bold);
+            title.rectTransform.anchorMin = new Vector2(0f, 0.86f);
+            title.rectTransform.anchorMax = new Vector2(1f, 0.98f);
+            title.rectTransform.offsetMin = title.rectTransform.offsetMax = Vector2.zero;
+
+            for (int i = 0; i < GameConstants.ChapterCount; i++)
+            {
+                int chapter = i;
+                float y = 590f - i * 230f;
+                buttons[i] = UiFactory.CreateButton(root, "Chapter" + (i + 1), string.Empty,
+                    () => { if (SaveManager.IsChapterUnlocked(chapter)) OnChapterSelected?.Invoke(chapter); },
+                    new Color(0.17f + i * 0.025f, 0.30f - i * 0.012f, 0.30f + i * 0.02f, 0.95f),
+                    new Vector2(760f, 178f), new Vector2(0f, y), new Vector2(0.5f, 0.5f), 32);
+            }
+
+            UiFactory.CreateButton(root, "Back", "Back", () => OnBack?.Invoke(),
+                new Color(0.28f, 0.38f, 0.35f, 0.96f), new Vector2(460f, 94f),
+                new Vector2(0f, 0.07f), new Vector2(0.5f, 0.07f), 34);
+
+            Refresh();
+        }
+
+        public void Refresh()
+        {
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                if (buttons[i] == null) continue;
+                buttons[i].interactable = SaveManager.IsChapterUnlocked(i);
+                int done = 0;
+                for (int s = 0; s < GameConstants.StagesPerChapter; s++)
+                    if (SaveManager.IsStageComplete(i, s)) done++;
+
+                string state = !buttons[i].interactable
+                    ? "Locked"
+                    : done >= GameConstants.StagesPerChapter ? "Complete" : done + " / " + GameConstants.StagesPerChapter;
+
+                Text label = buttons[i].GetComponentInChildren<Text>();
+                if (label != null)
+                    label.text = "0" + (i + 1) + "  " + GameConstants.ChapterTitles[i] + "\n" + state;
+            }
+        }
+    }
+}

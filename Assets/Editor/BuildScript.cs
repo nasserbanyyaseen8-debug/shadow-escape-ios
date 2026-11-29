@@ -1,93 +1,125 @@
 using System;
 using System.IO;
-using System.Reflection;
-using DreamEscape;
+using RootedEchoes.Core;
 using UnityEditor;
-using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.EventSystems;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
-namespace DreamEscape.Editor
+namespace RootedEchoes.Editor
 {
+    /// <summary>
+    /// Headless CI entry point. Generates URP assets, the single runtime scene,
+    /// iOS Player Settings and the Xcode project used by the GitHub workflow.
+    /// </summary>
     public static class BuildScript
     {
         private const string ScenePath = "Assets/Scenes/Game.unity";
-        private const string BundleId = "com.nasser.shadowescape";
+        private const string SettingsFolder = "Assets/Settings";
+        private const string UrpAssetPath = SettingsFolder + "/URP2D.asset";
+        private const string RendererPath = SettingsFolder + "/URP2DRenderer.asset";
+        private const string BuildPath = "build/iOS";
 
-        [MenuItem("Dream Escape/Build iOS")]
+        [MenuItem("Rooted Echoes/Build iOS")]
         public static void PerformIOSBuild()
         {
             AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate);
+            EnsureFolder(SettingsFolder);
+            EnsureFolder("Assets/Scenes");
+
             ConfigureImports();
+            CreateUrpAssets();
             CreateScene();
             ConfigurePlayer();
 
-            string buildPath = Path.GetFullPath(Path.Combine("build", "iOS"));
-            if (Directory.Exists(buildPath)) Directory.Delete(buildPath, true);
-            Directory.CreateDirectory(buildPath);
+            string fullBuildPath = Path.GetFullPath(BuildPath);
+            if (Directory.Exists(fullBuildPath)) Directory.Delete(fullBuildPath, true);
+            Directory.CreateDirectory(fullBuildPath);
 
-            BuildPlayerOptions options = new BuildPlayerOptions();
-            options.scenes = new[] { ScenePath };
-            options.locationPathName = buildPath;
-            options.target = BuildTarget.iOS;
-            options.options = BuildOptions.None;
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = fullBuildPath,
+                target = BuildTarget.iOS,
+                options = BuildOptions.None
+            };
 
             BuildReport report = BuildPipeline.BuildPlayer(options);
             if (report.summary.result != BuildResult.Succeeded)
                 throw new Exception("Unity iOS build failed: " + report.summary.result +
                                     " (" + report.summary.totalErrors + " errors)");
 
-            Debug.Log("Dream Escape Xcode project ready at: " + buildPath);
+            Debug.Log("Rooted Echoes Xcode project ready at: " + fullBuildPath);
+        }
+
+        private static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            string parent = Path.GetDirectoryName(path);
+            string name = Path.GetFileName(path);
+            if (!string.IsNullOrEmpty(parent) && !AssetDatabase.IsValidFolder(parent))
+                EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, name);
         }
 
         private static void ConfigureImports()
         {
             string[] textures = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Resources" });
-            for (int i = 0; i < textures.Length; i++)
+            foreach (string guid in textures)
             {
-                string path = AssetDatabase.GUIDToAssetPath(textures[i]);
+                string path = AssetDatabase.GUIDToAssetPath(guid);
                 TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
                 if (importer == null) continue;
 
+                bool isIcon = path.EndsWith("AppIcon.png", StringComparison.OrdinalIgnoreCase);
+                TextureImporterType targetType = isIcon ? TextureImporterType.Default : TextureImporterType.Sprite;
                 bool changed = false;
-                if (importer.textureType != TextureImporterType.Sprite)
+
+                if (importer.textureType != targetType)
                 {
-                    importer.textureType = TextureImporterType.Sprite;
+                    importer.textureType = targetType;
                     changed = true;
                 }
-                if (importer.spriteImportMode != SpriteImportMode.Single)
+
+                if (!isIcon)
                 {
-                    importer.spriteImportMode = SpriteImportMode.Single;
-                    changed = true;
+                    if (importer.spriteImportMode != SpriteImportMode.Single)
+                    {
+                        importer.spriteImportMode = SpriteImportMode.Single;
+                        changed = true;
+                    }
+                    if (!importer.alphaIsTransparency)
+                    {
+                        importer.alphaIsTransparency = true;
+                        changed = true;
+                    }
                 }
-                if (!importer.alphaIsTransparency)
-                {
-                    importer.alphaIsTransparency = true;
-                    changed = true;
-                }
+
                 if (importer.mipmapEnabled)
                 {
                     importer.mipmapEnabled = false;
                     changed = true;
                 }
+
                 if (importer.filterMode != FilterMode.Bilinear)
                 {
                     importer.filterMode = FilterMode.Bilinear;
                     changed = true;
                 }
+
                 if (changed) importer.SaveAndReimport();
             }
 
             string[] clips = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Resources/Audio" });
-            for (int i = 0; i < clips.Length; i++)
+            foreach (string guid in clips)
             {
-                string path = AssetDatabase.GUIDToAssetPath(clips[i]);
+                string path = AssetDatabase.GUIDToAssetPath(guid);
                 AudioImporter importer = AssetImporter.GetAtPath(path) as AudioImporter;
                 if (importer == null) continue;
+
                 AudioImporterSampleSettings settings = importer.defaultSampleSettings;
                 settings.loadType = AudioClipLoadType.DecompressOnLoad;
                 settings.compressionFormat = AudioCompressionFormat.PCM;
@@ -100,74 +132,94 @@ namespace DreamEscape.Editor
             AssetDatabase.Refresh();
         }
 
+        private static void CreateUrpAssets()
+        {
+            Renderer2DData renderer = AssetDatabase.LoadAssetAtPath<Renderer2DData>(RendererPath);
+            if (renderer == null)
+            {
+                renderer = ScriptableObject.CreateInstance<Renderer2DData>();
+                renderer.name = "Rooted Echoes 2D Renderer";
+                AssetDatabase.CreateAsset(renderer, RendererPath);
+            }
+
+            UniversalRenderPipelineAsset asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(UrpAssetPath);
+            if (asset == null)
+            {
+                asset = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();
+                asset.name = "Rooted Echoes URP 2D";
+                AssetDatabase.CreateAsset(asset, UrpAssetPath);
+            }
+
+            SerializedObject serialized = new SerializedObject(asset);
+            SerializedProperty list = serialized.FindProperty("m_RendererDataList");
+            if (list != null)
+            {
+                list.arraySize = 1;
+                list.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+            }
+
+            SerializedProperty defaultIndex = serialized.FindProperty("m_DefaultRendererIndex");
+            if (defaultIndex != null) defaultIndex.intValue = 0;
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(renderer);
+            EditorUtility.SetDirty(asset);
+
+            GraphicsSettings.defaultRenderPipeline = asset;
+            QualitySettings.renderPipeline = asset;
+            AssetDatabase.SaveAssets();
+        }
+
         private static void CreateScene()
         {
-            string folder = Path.GetDirectoryName(ScenePath);
-            if (!string.IsNullOrEmpty(folder) && !Directory.Exists(folder)) Directory.CreateDirectory(folder);
-
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            GameObject camGo = new GameObject("Main Camera");
-            camGo.tag = "MainCamera";
-            camGo.transform.position = new Vector3(0f, 0f, -10f);
-            Camera cam = camGo.AddComponent<Camera>();
-            cam.orthographic = true;
-            cam.orthographicSize = 500f;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.035f, 0.055f, 0.06f, 1f);
-            camGo.AddComponent<AudioListener>();
+            GameObject cameraGo = new GameObject("Main Camera");
+            cameraGo.tag = "MainCamera";
+            cameraGo.transform.position = new Vector3(0f, 0f, -10f);
+            Camera camera = cameraGo.AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.orthographicSize = 5f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = GameConstants.DeepInk;
+            cameraGo.AddComponent<AudioListener>();
 
-            GameObject canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            Canvas canvas = canvasGo.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 100;
-            CanvasScaler scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+            GameObject lightGo = new GameObject("Global 2D Light");
+            Light2D light = lightGo.AddComponent<Light2D>();
+            light.lightType = Light2D.LightType.Global;
+            light.intensity = 0.92f;
+            light.color = new Color(0.90f, 0.96f, 0.92f, 1f);
 
-            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+            GameObject app = new GameObject("GameApp");
+            app.AddComponent<GameApp>();
 
-            GameObject bootstrap = new GameObject("Bootstrap");
-            bootstrap.AddComponent<AudioController>();
-            bootstrap.AddComponent<StoreController>();
-            bootstrap.AddComponent<GameApp>();
-
-            EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
 
         private static void ConfigurePlayer()
         {
-            PlayerSettings.companyName = "Nasser";
-            PlayerSettings.productName = "Dream Escape";
+            PlayerSettings.companyName = GameConstants.Company;
+            PlayerSettings.productName = GameConstants.Product;
             PlayerSettings.bundleVersion = "1.0.0";
             PlayerSettings.iOS.buildNumber = "1";
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, BundleId);
+            PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, GameConstants.BundleId);
+            PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, GameConstants.BundleId);
 
-            PlayerSettings.defaultScreenOrientation = ScreenOrientation.LandscapeLeft;
-            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
-            PlayerSettings.allowedAutorotateToLandscapeRight = true;
-            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            PlayerSettings.allowedAutorotateToPortrait = true;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
-            PlayerSettings.statusBarHidden = true;
-
-            SetStaticProperty(typeof(PlayerSettings), "activeInputHandler", 2);
-            SetStaticProperty(typeof(PlayerSettings.iOS), "targetOSVersionString", "16.0");
+            PlayerSettings.allowedAutorotateToLandscapeLeft = false;
+            PlayerSettings.allowedAutorotateToLandscapeRight = false;
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+            PlayerSettings.defaultScreenWidth = 1080;
+            PlayerSettings.defaultScreenHeight = 1920;
+            PlayerSettings.runInBackground = true;
 
             Texture2D icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/AppIcon.png");
-            if (icon != null) PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.iOS, new[] { icon });
-        }
+            if (icon != null)
+                PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.iOS, new[] { icon });
 
-        private static void SetStaticProperty(Type type, string name, object value)
-        {
-            PropertyInfo property = type.GetProperty(name,
-                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-            if (property == null || !property.CanWrite) return;
-            try { property.SetValue(null, value, null); }
-            catch (Exception e) { Debug.LogWarning("Could not set " + name + ": " + e.Message); }
+            AssetDatabase.SaveAssets();
         }
     }
 }

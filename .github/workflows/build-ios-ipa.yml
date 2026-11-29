@@ -1,0 +1,203 @@
+name: Build signed iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - ".gitignore"
+
+env:
+  UNITY_VERSION: 6000.0.85f2
+
+jobs:
+  # GameCI's Unity Builder runs in Docker, so this job stays on Linux.
+  # The signed IPA itself is produced on macos-latest in the job below.
+  build-xcode-project:
+    name: Activate Unity and build Xcode project
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /usr/local/share/boost
+          sudo rm -rf "$AGENT_TOOLSDIRECTORY"
+          df -h
+
+      - name: Build Unity iOS Xcode project
+        uses: game-ci/unity-builder@v4
+        with:
+          unityVersion: ${{ env.UNITY_VERSION }}
+          targetPlatform: iOS
+          buildMethod: RootedEchoes.Editor.BuildScript.PerformIOSBuild
+          buildsPath: build
+          buildName: iOS
+          versioning: None
+
+      - name: Verify Xcode project exists
+        run: |
+          test -d build/iOS || { echo "build/iOS missing"; exit 1; }
+          test -e build/iOS/Unity-iPhone.xcodeproj || test -d build/iOS/Unity-iPhone.xcworkspace || { echo "No Xcode project"; exit 1; }
+          du -sh build/iOS
+
+      - name: Upload Xcode project
+        uses: actions/upload-artifact@v4
+        with:
+          name: RootedEchoes-XcodeProject
+          path: build/iOS
+          retention-days: 7
+          if-no-files-found: error
+
+  archive-signed-ipa:
+    name: Sign, archive and export IPA
+    needs: build-xcode-project
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+      P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+      MOBILEPROVISION_BASE64: ${{ secrets.MOBILEPROVISION_BASE64 }}
+      KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+      IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+      IOS_PROVISIONING_PROFILE_NAME: ${{ secrets.IOS_PROVISIONING_PROFILE_NAME }}
+      IOS_CODE_SIGN_IDENTITY: ${{ secrets.IOS_CODE_SIGN_IDENTITY }}
+      IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
+      IOS_EXPORT_METHOD: ${{ secrets.IOS_EXPORT_METHOD }}
+    steps:
+      - name: Download Xcode project
+        uses: actions/download-artifact@v4
+        with:
+          name: RootedEchoes-XcodeProject
+          path: build/iOS
+
+      - name: Validate signing secrets
+        run: |
+          for name in BUILD_CERTIFICATE_BASE64 P12_PASSWORD MOBILEPROVISION_BASE64 KEYCHAIN_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "Missing required secret: $name"
+              exit 1
+            fi
+          done
+
+      - name: Import signing certificate and provisioning profile
+        run: |
+          set -euo pipefail
+          IOS_DIR="$GITHUB_WORKSPACE/build/iOS"
+          CERT_PATH="$RUNNER_TEMP/nasser-dist.p12"
+          PP_PATH="$RUNNER_TEMP/nasser-profile.mobileprovision"
+          PP_PLIST="$RUNNER_TEMP/nasser-profile.plist"
+          KEYCHAIN_PATH="$RUNNER_TEMP/nasser-keychain.keychain-db"
+          PROFILE_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
+
+          echo "$BUILD_CERTIFICATE_BASE64" | base64 --decode > "$CERT_PATH"
+          echo "$MOBILEPROVISION_BASE64" | base64 --decode > "$PP_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -k "$KEYCHAIN_PATH" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+
+          EXISTING_KEYCHAINS=$(security list-keychains -d user | tr -d '"' | sed 's/^ *//' | tr '\n' ' ')
+          security list-keychains -d user -s "$KEYCHAIN_PATH" $EXISTING_KEYCHAINS
+
+          security cms -D -i "$PP_PATH" > "$PP_PLIST"
+          PP_UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$PP_PLIST")
+
+          mkdir -p "$PROFILE_DIR"
+          cp "$PP_PATH" "$PROFILE_DIR/$PP_UUID.mobileprovision"
+
+          echo "PP_UUID=$PP_UUID" >> "$GITHUB_ENV"
+          echo "IOS_DIR=$IOS_DIR" >> "$GITHUB_ENV"
+
+          test -e "$IOS_DIR/Unity-iPhone.xcodeproj" || test -d "$IOS_DIR/Unity-iPhone.xcworkspace"
+
+      - name: Archive and export signed IPA
+        run: |
+          set -euo pipefail
+          PP_PLIST="$RUNNER_TEMP/nasser-profile.plist"
+          ARCHIVE_PATH="$RUNNER_TEMP/RootedEchoes.xcarchive"
+          EXPORT_DIR="$RUNNER_TEMP/export"
+          OPTIONS="$RUNNER_TEMP/ExportOptions.plist"
+          BUNDLE_ID="${IOS_BUNDLE_ID:-com.nasser.shadowescape}"
+          EXPORT_METHOD="${IOS_EXPORT_METHOD:-ad-hoc}"
+
+          TEAM_ID="${IOS_TEAM_ID:-$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$PP_PLIST")}"
+          PROFILE_NAME="${IOS_PROVISIONING_PROFILE_NAME:-$(/usr/libexec/PlistBuddy -c 'Print :Name' "$PP_PLIST")}"
+          IDENTITY="${IOS_CODE_SIGN_IDENTITY:-iPhone Distribution}"
+
+          if [ -d "$IOS_DIR/Unity-iPhone.xcworkspace" ]; then
+            PROJECT_ARG="-workspace $IOS_DIR/Unity-iPhone.xcworkspace"
+          else
+            PROJECT_ARG="-project $IOS_DIR/Unity-iPhone.xcodeproj"
+          fi
+
+          cat > "$OPTIONS" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>${EXPORT_METHOD}</string>
+            <key>teamID</key>
+            <string>${TEAM_ID}</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>${BUNDLE_ID}</key>
+              <string>${PROFILE_NAME}</string>
+            </dict>
+            <key>compileBitcode</key>
+            <false/>
+            <key>uploadSymbols</key>
+            <false/>
+          </dict>
+          </plist>
+          EOF
+
+          xcodebuild $PROJECT_ARG \
+            -scheme Unity-iPhone \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$ARCHIVE_PATH" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="$IDENTITY" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            clean archive
+
+          xcodebuild -exportArchive \
+            -archivePath "$ARCHIVE_PATH" \
+            -exportPath "$EXPORT_DIR" \
+            -exportOptionsPlist "$OPTIONS"
+
+          IPA_PATH=$(find "$EXPORT_DIR" -maxdepth 1 -name '*.ipa' -print -quit)
+          if [ -z "$IPA_PATH" ]; then
+            echo "xcodebuild did not produce an IPA"
+            exit 1
+          fi
+
+          mkdir -p "$GITHUB_WORKSPACE/build/ipa"
+          cp "$IPA_PATH" "$GITHUB_WORKSPACE/build/ipa/RootedEchoes.ipa"
+          ls -lh "$GITHUB_WORKSPACE/build/ipa/RootedEchoes.ipa"
+
+      - name: Upload signed IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: RootedEchoes-iOS-IPA
+          path: build/ipa/*.ipa
+          retention-days: 30
+          if-no-files-found: error
