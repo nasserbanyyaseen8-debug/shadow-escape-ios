@@ -143,7 +143,7 @@ struct TitleView: View {
 
             Spacer()
 
-            MenuButton("Touch to begin", color: gold.opacity(0.88)) {
+            MenuButton(title: "Touch to begin", color: gold.opacity(0.88)) {
                 game.go(.main)
             }
             .padding(.bottom, 34)
@@ -181,19 +181,19 @@ struct MainMenuView: View {
 
             Spacer(minLength: 10)
 
-            MenuButton("Continue Journey", color: gold.opacity(0.9), enabled: game.hasJourney()) {
+            MenuButton(title: "Continue Journey", color: gold.opacity(0.9), enabled: game.hasJourney()) {
                 game.continueJourney()
             }
-            MenuButton("New Journey", color: Color(red: 0.24, green: 0.38, blue: 0.34)) {
+            MenuButton(title: "New Journey", color: Color(red: 0.24, green: 0.38, blue: 0.34)) {
                 game.newJourney()
             }
-            MenuButton("Chapters  1 - 5", color: Color(red: 0.20, green: 0.29, blue: 0.34)) {
+            MenuButton(title: "Chapters  1 - 5", color: Color(red: 0.20, green: 0.29, blue: 0.34)) {
                 game.go(.chapters)
             }
-            MenuButton("Settings", color: Color(red: 0.22, green: 0.24, blue: 0.30)) {
+            MenuButton(title: "Settings", color: Color(red: 0.22, green: 0.24, blue: 0.30)) {
                 game.go(.settings)
             }
-            MenuButton("Credits  (© Nasser)", color: Color(red: 0.30, green: 0.24, blue: 0.28)) {
+            MenuButton(title: "Credits  (© Nasser)", color: Color(red: 0.30, green: 0.24, blue: 0.28)) {
                 game.go(.credits)
             }
 
@@ -250,7 +250,7 @@ struct ChaptersView: View {
                     ForEach(0..<5, id: \.self) { c in
                         let unlocked = game.isChapterUnlocked(c)
                         let done = (0..<6).filter { game.profile.stageCompleted[c * 6 + $0] }.count
-                        MenuButton("0\(c + 1)  \(CampaignData.chapterTitles[c])\n\(unlocked ? (done == 6 ? "Complete" : "\(done) / 6") : "Locked")",
+                        MenuButton(title: "0\(c + 1)  \(CampaignData.chapterTitles[c])\n\(unlocked ? (done == 6 ? "Complete" : "\(done) / 6") : "Locked")",
                                    color: chapterColor(c), enabled: unlocked) {
                             game.startChapter(c)
                         }
@@ -259,7 +259,7 @@ struct ChaptersView: View {
                 .padding(.horizontal, 28)
             }
 
-            MenuButton("Back", color: Color(red: 0.28, green: 0.38, blue: 0.35)) {
+            MenuButton(title: "Back", color: Color(red: 0.28, green: 0.38, blue: 0.35)) {
                 game.go(.main)
             }
             .padding(.horizontal, 40)
@@ -309,7 +309,7 @@ struct SettingsView: View {
 
             Spacer()
 
-            MenuButton("Back", color: Color(red: 0.28, green: 0.38, blue: 0.35)) {
+            MenuButton(title: "Back", color: Color(red: 0.28, green: 0.38, blue: 0.35)) {
                 game.go(.main)
             }
             .padding(.horizontal, 50)
@@ -365,7 +365,7 @@ struct CreditsView: View {
                 .padding(.horizontal, 26)
             }
 
-            MenuButton("Back", color: Color(red: 0.28, green: 0.38, blue: 0.35)) {
+            MenuButton(title: "Back", color: Color(red: 0.28, green: 0.38, blue: 0.35)) {
                 game.go(.main)
             }
             .padding(.horizontal, 50)
@@ -611,18 +611,18 @@ struct OverlayView: View {
                     .multilineTextAlignment(.center)
 
                 if case .pause = kind {
-                    MenuButton("Resume", color: Color(red: 0.24, green: 0.36, blue: 0.32)) {
+                    MenuButton(title: "Resume", color: Color(red: 0.24, green: 0.36, blue: 0.32)) {
                         game.overlay = nil
                     }
-                    MenuButton("Menu", color: Color(red: 0.26, green: 0.28, blue: 0.32)) {
+                    MenuButton(title: "Menu", color: Color(red: 0.26, green: 0.28, blue: 0.32)) {
                         game.overlay = nil
                         game.go(.main)
                     }
                 } else {
-                    MenuButton(nextLabel, color: gold.opacity(0.9)) {
+                    MenuButton(title: nextLabel, color: gold.opacity(0.9)) {
                         game.advanceAfterOverlay()
                     }
-                    MenuButton("Menu", color: Color(red: 0.26, green: 0.28, blue: 0.32)) {
+                    MenuButton(title: "Menu", color: Color(red: 0.26, green: 0.28, blue: 0.32)) {
                         game.overlay = nil
                         game.go(.main)
                     }
@@ -648,7 +648,7 @@ struct HintPanelView: View {
                     .foregroundColor(paper)
                     .multilineTextAlignment(.center)
                     .padding()
-                MenuButton("Understood", color: Color(red: 0.28, green: 0.38, blue: 0.35)) {
+                MenuButton(title: "Understood", color: Color(red: 0.28, green: 0.38, blue: 0.35)) {
                     game.showHintPanel = false
                 }
             }
