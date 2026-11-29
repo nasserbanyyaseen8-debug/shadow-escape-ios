@@ -318,9 +318,9 @@ final class LevelViewController: BaseViewController {
                 let stars = GameState.shared.save.starCount(ch, lv)
                 let mark = stars > 0 ? String(repeating: "★", count: stars) : (open ? "•" : "🔒")
                 let b = makeButton("\(lv)\n\(mark)", { [weak self] in
-                    guard open else { return }
-                    GameState.shared.start(ch, lv)
-                    self?.navigationController?.pushViewController(GameViewController(), animated: true)
+                    guard open, let self = self else { return }
+                    GameState.shared.start(self.ch, lv)
+                    self.navigationController?.pushViewController(GameViewController(), animated: true)
                 }, height: 72, style: open ? .primary : .secondary)
                 b.isEnabled = open
                 b.titleLabel?.font = UIFont.systemFont(ofSize: 17, weight: .bold)
