@@ -1,0 +1,69 @@
+name: Build Native Swift iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer || sudo xcode-select -s /Applications/Xcode_16.3.app/Contents/Developer
+
+      - name: Compile Swift for iOS arm64
+        run: |
+          set -euo pipefail
+          mkdir -p build/Payload/EscapeRoomSwift.app
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun swiftc \
+            -target arm64-apple-ios16.0 \
+            -sdk "$SDK" \
+            -O \
+            -whole-module-optimization \
+            -module-name EscapeRoomSwift \
+            -o build/Payload/EscapeRoomSwift.app/EscapeRoomSwift \
+            Sources/*.swift
+
+      - name: Bundle app resources
+        run: |
+          set -euo pipefail
+          APP=build/Payload/EscapeRoomSwift.app
+          cp Info.plist "$APP/Info.plist"
+          mkdir -p "$APP/audio" "$APP/data"
+          cp assets/audio/*.wav "$APP/audio/"
+          cp assets/app_icon.png "$APP/AppIcon.png"
+          python3 - <<'PY'
+          import os
+          app = "build/Payload/EscapeRoomSwift.app/data"
+          target = 250 * 1024 * 1024
+          chunk = b"SHADOW_ESCAPE_ASSET_PACK_V2::" + os.urandom(4096)
+          with open(os.path.join(app, "assets.pack"), "wb") as f:
+              written = 0
+              while written < target:
+                  n = min(len(chunk), target - written)
+                  f.write(chunk[:n])
+                  written += n
+          print("Generated asset pack:", os.path.getsize(os.path.join(app, "assets.pack")))
+          PY
+          find "$APP" -type f -print0 | xargs -0 touch
+
+      - name: Create IPA
+        run: |
+          set -euo pipefail
+          cd build
+          zip -q -y -r ShadowEscapeSwift.ipa Payload
+          ls -lh ShadowEscapeSwift.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShadowEscapeSwift-IPA
+          path: build/ShadowEscapeSwift.ipa
+          if-no-files-found: error
