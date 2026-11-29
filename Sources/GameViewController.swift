@@ -479,8 +479,10 @@ final class GameViewController: UIViewController, UIGestureRecognizerDelegate {
         let f = SCNVector3(sin(yaw), 0, -cos(yaw))
         let r = SCNVector3(cos(yaw), 0, sin(yaw))
         let sp: Float = 3.2 * dt
-        let mx: Float = (f.x * joy.dy + r.x * joy.dx) * sp
-        let mz: Float = (f.z * joy.dy + r.z * joy.dx) * sp
+        let jx = Float(joy.dx)
+        let jy = Float(joy.dy)
+        let mx: Float = (f.x * jy + r.x * jx) * sp
+        let mz: Float = (f.z * jy + r.z * jx) * sp
         player.x = max(-5.4, min(5.4, player.x + mx))
         player.z = max(-4.7, min(4.7, player.z + mz))
         cameraNode.position = SCNVector3(player.x, 1.6, player.z)
