@@ -86,7 +86,7 @@ jobs:
           cp -R App.xcarchive/Products/Applications/*.app Payload/
           zip -q -r "${NAME}.ipa" Payload
           mv "${NAME}.ipa" ../../
-          ls -lh "${NAME}.ipa"
+          ls -lh "../../${NAME}.ipa"
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
