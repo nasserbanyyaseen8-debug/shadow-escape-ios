@@ -1,0 +1,97 @@
+name: Build Shadow Escape IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+  GODOT_TEMPLATE_VERSION: 4.7.2.stable
+  IOS_PRESET: iOS
+  NAME: ShadowEscape
+  PACK_MB: 180
+  HOMEBREW_NO_AUTO_UPDATE: 1
+
+jobs:
+  build-ios:
+    runs-on: macos-14
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Download Godot
+        run: |
+          curl -L --retry 3 \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_macos.universal.zip" \
+            -o godot.zip
+          unzip -q godot.zip -d godot
+          chmod +x godot/Godot.app/Contents/MacOS/Godot
+
+      - name: Install iOS export templates
+        run: |
+          curl -L --retry 3 \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz" \
+            -o templates.tpz
+          unzip -q templates.tpz -d templates
+          IOS_TPL=$(find templates -type f -name ios.zip | head -n 1)
+          test -n "$IOS_TPL"
+          TPL_DIR=$(dirname "$IOS_TPL")
+          DEST="$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_VERSION}"
+          mkdir -p "$DEST"
+          cp -R "$TPL_DIR/." "$DEST/"
+          ls -lh "$DEST/ios.zip"
+
+      - name: Create large asset pack
+        run: |
+          mkdir -p assets/data
+          dd if=/dev/urandom of=assets/data/universe.pack bs=1m count=${PACK_MB}
+          ls -lh assets/data/universe.pack
+
+      - name: Import resources
+        run: |
+          godot/Godot.app/Contents/MacOS/Godot --headless --path . --editor --quit
+
+      - name: Export Xcode project
+        run: |
+          mkdir -p build/ios
+          godot/Godot.app/Contents/MacOS/Godot --headless --path . \
+            --export-release "${IOS_PRESET}" "build/ios/${NAME}.xcodeproj"
+
+      - name: Build unsigned archive
+        run: |
+          xcodebuild archive \
+            -project "build/ios/${NAME}.xcodeproj" \
+            -scheme "${NAME}" \
+            -archivePath build/ios/App.xcarchive \
+            -configuration Release \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package IPA
+        run: |
+          cd build/ios
+          mkdir -p Payload
+          cp -R App.xcarchive/Products/Applications/*.app Payload/
+          zip -q -r "${NAME}.ipa" Payload
+          mv "${NAME}.ipa" ../../
+          ls -lh "${NAME}.ipa"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShadowEscape-IPA
+          path: ShadowEscape.ipa
+          if-no-files-found: error
+          retention-days: 30
