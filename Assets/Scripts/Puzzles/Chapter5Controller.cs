@@ -5,7 +5,7 @@ namespace RootedEchoes.Puzzles
     {
         public override int ChapterIndex => 4;
 
-        public override PuzzleStage[] Stages => new[]
+        public override PuzzleStage[] Stages => WithGenerated(new[]
         {
             Sequence("First Light", "The sanctuary repeats the oldest echo before it will open.", 4, 4,
                 new[] { 3, 2, 1, 0, 4, 8, 12 },
@@ -36,6 +36,6 @@ namespace RootedEchoes.Puzzles
                 new[] { 0, 6, 12, 18, 24, 19, 14, 9, 4, 3, 2, 7, 8, 13, 17, 22, 23 },
                 Hints("The final key is a spiral with one short return.", "Down the diagonal, climb the next diagonal, then cross the base.",
                       "Trace 1, 7, 13, 19, 25, 20, 15, 10, 5, 4, 3, 8, 9, 14, 18, 23, 24."))
-        };
+        });
     }
 }

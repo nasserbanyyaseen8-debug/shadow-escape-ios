@@ -5,7 +5,7 @@ namespace RootedEchoes.Puzzles
     {
         public override int ChapterIndex => 0;
 
-        public override PuzzleStage[] Stages => new[]
+        public override PuzzleStage[] Stages => WithGenerated(new[]
         {
             Sequence("The First Echo", "Four roots answer in the order the light touches them.", 3, 3,
                 new[] { 0, 1, 5, 8 },
@@ -36,6 +36,6 @@ namespace RootedEchoes.Puzzles
                 new[] { 0, 5, 10, 15, 11, 7, 2 },
                 Hints("One long diagonal, then a shorter return.", "Down the diagonal, back up the neighbour diagonal.",
                       "Trace 1, 6, 11, 16, 12, 8, 3."))
-        };
+        });
     }
 }

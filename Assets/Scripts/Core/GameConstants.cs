@@ -15,7 +15,7 @@ namespace RootedEchoes.Core
             "No assets or exact designs from existing games are copied or reused.";
 
         public const int ChapterCount = 5;
-        public const int StagesPerChapter = 6;
+        public const int StagesPerChapter = 60;
 
         public static readonly string[] ChapterTitles =
         {

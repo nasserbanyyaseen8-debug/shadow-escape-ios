@@ -5,7 +5,7 @@ namespace RootedEchoes.Puzzles
     {
         public override int ChapterIndex => 1;
 
-        public override PuzzleStage[] Stages => new[]
+        public override PuzzleStage[] Stages => WithGenerated(new[]
         {
             Memory("Tidal Recall", "The tide flashes a melody. Hold it, then ring the stones again.", 3, 3,
                 new[] { 4, 0, 8, 2 },
@@ -36,6 +36,6 @@ namespace RootedEchoes.Puzzles
                 new[] { 1, 2, 6, 5, 9, 13, 14, 10, 11 },
                 Hints("The tide walks a small square, then descends.", "Right, right, down-left, then down twice and climb.",
                       "Trace 2, 3, 7, 6, 10, 14, 15, 11, 12."))
-        };
+        });
     }
 }

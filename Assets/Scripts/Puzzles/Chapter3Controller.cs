@@ -5,7 +5,7 @@ namespace RootedEchoes.Puzzles
     {
         public override int ChapterIndex => 2;
 
-        public override PuzzleStage[] Stages => new[]
+        public override PuzzleStage[] Stages => WithGenerated(new[]
         {
             Sequence("Twilight Marks", "Read the emblems from the darkest corner toward the light.", 3, 3,
                 new[] { 8, 4, 0, 1, 5 },
@@ -36,6 +36,6 @@ namespace RootedEchoes.Puzzles
                 new[] { 15, 11, 7, 6, 2, 1, 5, 9, 13, 14, 10 },
                 Hints("The key rises, crosses, then returns.", "Start bottom-right, climb, cross left, then descend and finish inward.",
                       "Trace 16, 12, 8, 7, 3, 2, 6, 10, 14, 15, 11."))
-        };
+        });
     }
 }

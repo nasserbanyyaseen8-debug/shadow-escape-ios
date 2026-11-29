@@ -62,12 +62,12 @@ The build script also applies these values automatically before building: bundle
 
 Two workflows produce the same unsigned IPA artifact name, `RootedEchoes-unsigned-IPA`:
 
-1. `.github/workflows/build-native-ipa.yml` — **recommended, no Unity account needed.** Builds the native SwiftUI implementation in `NativeiOS/RootedEchoes` on `macos-latest` using `xcodegen` and `CODE_SIGNING_ALLOWED=NO`. No secrets at all.
-2. `.github/workflows/build-ios-ipa.yml` — builds the Unity project with `game-ci/unity-builder@v4` (requires `UNITY_LICENSE` or `UNITY_EMAIL` + `UNITY_PASSWORD`), then packages the Xcode output unsigned on `macos-latest`.
+1. `.github/workflows/build-ios-ipa.yml` — **primary Unity/C# build.** Builds the Unity project with `game-ci/unity-builder@v4` (requires `UNITY_LICENSE` or `UNITY_EMAIL` + `UNITY_PASSWORD`), then packages the Xcode output unsigned on `macos-latest`. This is the requested Unity deliverable.
+2. `.github/workflows/build-native-ipa.yml` — backup SwiftUI build in `NativeiOS/RootedEchoes` on `macos-latest` using `xcodegen` and `CODE_SIGNING_ALLOWED=NO`. No secrets at all.
 
 Both jobs build with `CODE_SIGNING_ALLOWED=NO`, zip `Payload/` into `RootedEchoes-unsigned.ipa`, and upload it as artifact `RootedEchoes-unsigned-IPA`. No Apple certificate or provisioning profile is needed in CI. Sign the downloaded IPA locally with your own certificate when ready.
 
-The native build carries the full 300-puzzle campaign: full-screen SwiftUI UI, five chapters × 60 stages, six original puzzle mechanics, per-stage `UserDefaults` saves, Continue Journey, progressive hints, Settings, Credits, and the exact Nasser credits in both the app and `Info.plist`. The Unity folder keeps the original authored opening stages for each chapter.
+The Unity build now carries the full 300-puzzle campaign: each chapter keeps its hand-authored opening stages and `ProceduralPuzzleFactory.cs` deterministically fills it to 60 original stages. All six mechanics, per-stage saves, Continue Journey, progressive hints, Settings, Credits, and the exact Nasser credits are implemented in C#/uGUI. The native SwiftUI implementation remains as a no-license backup with the same 5 × 60 structure.
 
 ## Signing the downloaded IPA locally
 

@@ -5,7 +5,7 @@ namespace RootedEchoes.Puzzles
     {
         public override int ChapterIndex => 3;
 
-        public override PuzzleStage[] Stages => new[]
+        public override PuzzleStage[] Stages => WithGenerated(new[]
         {
             Phase("Cyclic Seed", "Every turn changes this stone, the one beside it and the one below it.", 3, 3, 4,
                 (r, c) => (r + c * 3) % 4,
@@ -36,6 +36,6 @@ namespace RootedEchoes.Puzzles
                 new[] { 0, 1, 2, 7, 12, 11, 16, 17, 18, 23, 24 },
                 Hints("The weave crosses itself once.", "Across the top, down the middle, left, down, then across the base.",
                       "Trace 1, 2, 3, 8, 13, 12, 17, 18, 19, 24, 25."))
-        };
+        });
     }
 }

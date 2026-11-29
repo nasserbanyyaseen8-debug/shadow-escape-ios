@@ -32,8 +32,18 @@ namespace RootedEchoes.Puzzles
     /// <summary>Base class for the five chapter data modules.</summary>
     public abstract class PuzzleChapterController : MonoBehaviour
     {
+        private PuzzleStage[] expandedStages;
+
         public abstract int ChapterIndex { get; }
         public abstract PuzzleStage[] Stages { get; }
+
+        /// <summary>Keeps the hand-authored opening stages and pads the chapter to 60.</summary>
+        protected PuzzleStage[] WithGenerated(PuzzleStage[] authored)
+        {
+            if (expandedStages == null)
+                expandedStages = ProceduralPuzzleFactory.Extend(ChapterIndex, authored);
+            return expandedStages;
+        }
 
         protected static int[] Grid(int rows, int cols, Func<int, int, int> formula)
         {
