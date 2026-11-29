@@ -1,23 +1,28 @@
 import Foundation
 import AVFoundation
+import StoreKit
 
-// MARK: - Save
+// MARK: - Persistent save
 
 final class SaveData: Codable {
-    var gems: Int = 200
+    var gems: Int = 180
     var completed: [String: Bool] = [:]
     var stars: [String: Int] = [:]
-    var inventory: [String: Int] = ["hint": 3, "skip": 1, "time": 2, "map": 1]
+    var inventory: [String: Int] = ["hint": 4, "skip": 2, "time": 3, "map": 2]
     var features: [String] = []
     var arabic: Bool = true
     var music: Bool = true
     var sfx: Bool = true
     var sensitivity: Double = 1.0
-    var lastDaily: String = ""
+    var demoPayments: Bool = true
+    var seenIntro: Bool = false
+
+    private static var url: URL {
+        let dir = NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0]
+        return URL(fileURLWithPath: dir).appendingPathComponent("shadow_escape_save_v3.json")
+    }
 
     static func load() -> SaveData {
-        let path = NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0]
-        let url = URL(fileURLWithPath: path).appendingPathComponent("shadow_escape_swift_save.json")
         if let data = try? Data(contentsOf: url), let d = try? JSONDecoder().decode(SaveData.self, from: data) {
             return d
         }
@@ -25,25 +30,32 @@ final class SaveData: Codable {
     }
 
     func save() {
-        let path = NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0]
-        let url = URL(fileURLWithPath: path).appendingPathComponent("shadow_escape_swift_save.json")
         if let data = try? JSONEncoder().encode(self) {
-            try? data.write(to: url, options: .atomic)
+            try? data.write(to: SaveData.url, options: .atomic)
         }
     }
 
     func key(_ ch: Int, _ lv: Int) -> String { "\(ch)_\(lv)" }
     func isDone(_ ch: Int, _ lv: Int) -> Bool { completed[key(ch, lv)] ?? false }
     func starCount(_ ch: Int, _ lv: Int) -> Int { stars[key(ch, lv)] ?? 0 }
+
     func chapterOpen(_ ch: Int) -> Bool {
         if ch <= 0 { return true }
-        var n = 0
-        for lv in 1...50 where isDone(ch - 1, lv) { n += 1 }
-        return n >= 8
+        var done = 0
+        for lv in 1...50 where isDone(ch - 1, lv) { done += 1 }
+        return done >= 8
     }
+
     func levelOpen(_ ch: Int, _ lv: Int) -> Bool {
         chapterOpen(ch) && (lv == 1 || isDone(ch, lv - 1))
     }
+
+    func completedCount() -> Int {
+        var n = 0
+        for ch in 0..<6 { for lv in 1...50 where isDone(ch, lv) { n += 1 } }
+        return n
+    }
+
     func completeLevel(_ ch: Int, _ lv: Int, stars count: Int, reward: Int) {
         let k = key(ch, lv)
         let first = !(completed[k] ?? false)
@@ -52,13 +64,16 @@ final class SaveData: Codable {
         if first { gems += reward }
         save()
     }
+
     func item(_ id: String) -> Int { inventory[id] ?? 0 }
+
     func spendItem(_ id: String) -> Bool {
         guard item(id) > 0 else { return false }
         inventory[id] = item(id) - 1
         save()
         return true
     }
+
     func buyItem(_ id: String, cost: Int) -> Bool {
         guard gems >= cost else { return false }
         gems -= cost
@@ -66,14 +81,18 @@ final class SaveData: Codable {
         save()
         return true
     }
+
     func addGems(_ n: Int) { gems = max(0, gems + n); save() }
+
     func spendGems(_ n: Int) -> Bool {
         guard gems >= n else { return false }
         gems -= n
         save()
         return true
     }
+
     func owns(_ feature: String) -> Bool { features.contains(feature) }
+
     func grant(_ feature: String) {
         if !owns(feature) {
             features.append(feature)
@@ -81,20 +100,24 @@ final class SaveData: Codable {
             save()
         }
     }
+
     func reset() {
-        gems = 200
+        gems = 180
         completed = [:]
         stars = [:]
-        inventory = ["hint": 3, "skip": 1, "time": 2, "map": 1]
+        inventory = ["hint": 4, "skip": 2, "time": 3, "map": 2]
         features = []
         arabic = true
         music = true
         sfx = true
         sensitivity = 1.0
-        lastDaily = ""
+        demoPayments = true
+        seenIntro = false
         save()
     }
 }
+
+// MARK: - Global game session
 
 final class GameState {
     static let shared = GameState()
@@ -127,37 +150,77 @@ final class GameState {
     }
 }
 
-// MARK: - Store
+// MARK: - StoreKit catalogue
 
-struct GemPack {
+struct GemProduct {
     let id: String
     let ar: String
     let en: String
-    let price: String
     let gems: Int
+    let fallbackPrice: String
 }
 
-struct FeaturePack {
+struct FeatureProduct {
     let id: String
     let ar: String
     let en: String
-    let price: String
     let descAr: String
     let descEn: String
+    let fallbackPrice: String
 }
 
-let gemPacks = [
-    GemPack(id: "g1", ar: "حزمة المبتدئ", en: "Starter pack", price: "$0.99", gems: 80),
-    GemPack(id: "g2", ar: "حزمة القوة", en: "Power pack", price: "$2.99", gems: 260),
-    GemPack(id: "g3", ar: "حزمة الأسطورة", en: "Legend pack", price: "$6.99", gems: 700),
-    GemPack(id: "g4", ar: "حزمة الخزانة", en: "Vault pack", price: "$12.99", gems: 1500),
+let gemProducts = [
+    GemProduct(id: "com.nasser.shadowescape.gems80", ar: "حزمة البداية", en: "Starter Pack", gems: 80, fallbackPrice: "$0.99"),
+    GemProduct(id: "com.nasser.shadowescape.gems260", ar: "حزمة القوة", en: "Power Pack", gems: 260, fallbackPrice: "$2.99"),
+    GemProduct(id: "com.nasser.shadowescape.gems700", ar: "حزمة الأسطورة", en: "Legend Pack", gems: 700, fallbackPrice: "$6.99"),
+    GemProduct(id: "com.nasser.shadowescape.gems1500", ar: "حزمة الخزانة", en: "Vault Pack", gems: 1500, fallbackPrice: "$12.99"),
 ]
 
-let featurePacks = [
-    FeaturePack(id: "premium", ar: "المميزات الكاملة", en: "Full premium", price: "$4.99", descAr: "+10 تلميحات وخريطة دائمة", descEn: "+10 hints and permanent map"),
-    FeaturePack(id: "map", ar: "خريطة الغرف", en: "Room map", price: "$1.99", descAr: "تلميح تلقائي في كل غرفة", descEn: "Auto hint in every room"),
-    FeaturePack(id: "skins", ar: "ثيمات الأبواب", en: "Door skins", price: "$2.99", descAr: "ألوان وأشكال إضافية", descEn: "Extra colors and styles"),
+let featureProducts = [
+    FeatureProduct(id: "com.nasser.shadowescape.premium", ar: "الميزات الكاملة", en: "Full Premium", descAr: "+10 تلميحات وخريطة دائمة", descEn: "+10 hints and permanent map", fallbackPrice: "$4.99"),
+    FeatureProduct(id: "com.nasser.shadowescape.map", ar: "خريطة الغرف", en: "Room Map", descAr: "تلميح تلقائي في كل غرفة", descEn: "Auto hint in every room", fallbackPrice: "$1.99"),
+    FeatureProduct(id: "com.nasser.shadowescape.skins", ar: "ثيمات الأبواب", en: "Door Themes", descAr: "ألوان وأشكال إضافية", descEn: "Extra colors and styles", fallbackPrice: "$2.99"),
 ]
+
+@MainActor
+final class StoreManager {
+    static let shared = StoreManager()
+    private(set) var products: [Product] = []
+    private var ids: [String] {
+        gemProducts.map { $0.id } + featureProducts.map { $0.id }
+    }
+
+    private init() {}
+
+    func load() async {
+        products = (try? await Product.products(for: ids)) ?? []
+    }
+
+    func price(for id: String, fallback: String) -> String {
+        products.first(where: { $0.id == id })?.displayPrice ?? fallback
+    }
+
+    func purchase(_ id: String) async -> Bool {
+        guard let product = products.first(where: { $0.id == id }) else { return false }
+        do {
+            let result = try await product.purchase()
+            switch result {
+            case .success(let verification):
+                if case .verified(let transaction) = verification {
+                    await transaction.finish()
+                    return true
+                }
+                return false
+            case .pending, .userCancelled:
+                return false
+            @unknown default:
+                return false
+            }
+        } catch {
+            return false
+        }
+    }
+}
 
 // MARK: - Audio
 
@@ -171,23 +234,22 @@ final class Sound {
         try? AVAudioSession.sharedInstance().setActive(true)
         for name in ["ambient", "click", "success", "fail", "pickup", "door", "step", "keypad", "hint", "gem"] {
             guard let url = Bundle.main.url(forResource: name, withExtension: "wav", subdirectory: "audio") else { continue }
-            if let p = try? AVAudioPlayer(contentsOf: url) {
-                p.prepareToPlay()
-                if name == "ambient" {
-                    p.numberOfLoops = -1
-                    p.volume = 0.22
-                    music = p
-                } else {
-                    players[name] = p
-                }
+            guard let player = try? AVAudioPlayer(contentsOf: url) else { continue }
+            player.prepareToPlay()
+            if name == "ambient" {
+                player.numberOfLoops = -1
+                music = player
+            } else {
+                players[name] = player
             }
         }
         apply()
     }
 
     func apply() {
-        music?.volume = GameState.shared.save.music ? 0.22 : 0
-        if GameState.shared.save.music {
+        let on = GameState.shared.save.music
+        music?.volume = on ? 0.16 : 0
+        if on {
             if music?.isPlaying == false { music?.play() }
         } else {
             music?.stop()
@@ -202,7 +264,7 @@ final class Sound {
     }
 }
 
-// MARK: - Levels
+// MARK: - Level generation
 
 enum PuzzleKind: String, CaseIterable {
     case switches, keypad, hidden, crates, laser, memory, valves, wires, symbols, safe
@@ -235,44 +297,41 @@ struct RNG {
     mutating func int(_ n: Int) -> Int { Int(next() % UInt64(max(1, n))) }
     mutating func bool() -> Bool { int(2) == 1 }
     mutating func shuffle<T>(_ a: inout [T]) {
-        if a.count < 2 { return }
         for i in 0..<a.count {
-            let j = i + int(a.count - i)
-            a.swapAt(i, j)
+            let j = i + int(max(1, a.count - i))
+            a.swapAt(i, min(a.count - 1, j))
         }
     }
 }
 
 let chapterNamesAr = ["الظلال", "المختبر", "المخزن", "المتحف", "القبو", "البرج"]
-let chapterNamesEn = ["Shadows", "Lab", "Warehouse", "Museum", "Vault", "Tower"]
+let chapterNamesEn = ["Shadows", "The Lab", "Warehouse", "Museum", "The Vault", "Tower"]
 let chapterDescAr = ["مفاتيح وأقفال مخفية", "أضواء ومرايا وأكواد", "صناديق وأطباق", "قطع أثرية وتسلسلات", "أقفال مختلطة", "أصعب الغرف"]
-let chapterDescEn = ["Hidden keys and locks", "Lights, mirrors, codes", "Crates and plates", "Artifacts and sequences", "Mixed locks", "Hardest rooms"]
+let chapterDescEn = ["Hidden keys and locks", "Lights, mirrors and codes", "Crates and plates", "Artifacts and sequences", "Mixed locks", "The hardest rooms"]
 let spotNamesAr = ["اللوحة", "المزهرية", "الكتاب", "الساعة", "المصباح", "النبتة", "الدرج", "الصندوق الصغير"]
-let spotNamesEn = ["painting", "vase", "book", "clock", "lamp", "plant", "drawer", "small box"]
+let spotNamesEn = ["Painting", "Vase", "Book", "Clock", "Lamp", "Plant", "Drawer", "Small box"]
 let symbolSet = ["◆", "●", "▲", "■", "★"]
 
 enum LevelData {
-    static func reward(_ ch: Int, _ lv: Int) -> Int { 16 + ch * 4 + lv / 2 }
+    static func reward(_ ch: Int, _ lv: Int) -> Int { 18 + ch * 5 + lv / 2 }
 
     static func config(_ ch: Int, _ lv: Int) -> LevelConfig {
         let c = max(0, min(5, ch))
         let l = max(1, min(50, lv))
-        var r = RNG(s: UInt64(c * 99173 + l * 7919 + 31))
+        var r = RNG(s: UInt64(c * 99173 + l * 7919 + 2026))
         let kind = PuzzleKind.allCases[(l - 1) % PuzzleKind.allCases.count]
         let codeLen = min(5, 3 + c / 2 + l / 30)
         var code = ""
         for _ in 0..<codeLen { code += String(r.int(10)) }
-        let swCount = min(6, 3 + c + l / 15)
         var switches: [Bool] = []
-        for _ in 0..<swCount { switches.append(r.bool()) }
+        for _ in 0..<min(6, 3 + c + l / 15) { switches.append(r.bool()) }
         let hidden = r.int(8)
         var crates = Array(0..<min(5, 3 + c / 2))
         r.shuffle(&crates)
-        let mirrorCount = min(5, 3 + c % 3)
         var mirrors: [Bool] = []
-        for _ in 0..<mirrorCount { mirrors.append(r.bool()) }
-        let orbCount = min(6, 3 + c + l / 18)
+        for _ in 0..<min(5, 3 + c % 3) { mirrors.append(r.bool()) }
         var seq: [Int] = []
+        let orbCount = min(6, 3 + c + l / 18)
         for _ in 0..<orbCount { seq.append(r.int(orbCount)) }
         var valves: [Int] = []
         for _ in 0..<4 { valves.append(r.int(10)) }
@@ -284,7 +343,7 @@ enum LevelData {
         for _ in 0..<3 { safe.append(r.int(10)) }
         return LevelConfig(
             chapter: c, level: l, kind: kind,
-            time: max(110, 260 - c * 12 - l * 7 / 4),
+            time: max(120, 280 - c * 12 - l * 7 / 4),
             reward: reward(c, l), code: code, switches: switches, hiddenIndex: hidden,
             crates: crates, mirrors: mirrors, sequence: seq, valves: valves,
             wires: wires, symbols: syms, safeCode: safe
@@ -295,7 +354,7 @@ enum LevelData {
         switch cfg.kind {
         case .switches:
             let s = cfg.switches.map { $0 ? "1" : "0" }.joined()
-            return ar ? "اضبط المفاتيح حسب الرمز: \(s)  (1 = مضاء)" : "Set switches to \(s) (1 = on)"
+            return ar ? "اضبط المفاتيح: \(s)  (١ = مضاء)" : "Set switches: \(s) (1 = ON)"
         case .keypad:
             return ar ? "الرمز: \(cfg.code)" : "Code: \(cfg.code)"
         case .hidden:
@@ -304,20 +363,17 @@ enum LevelData {
         case .crates:
             return ar ? "ضع كل صندوق على الطبق الذي يحمل رقمه" : "Put each crate on the plate with its number"
         case .laser:
-            return ar ? "دوّر المرايا حتى يصل الشعاع أخضر إلى الباب" : "Rotate mirrors until the green beam reaches the door"
+            return ar ? "دوّر المرايا حتى يصل الشعاع أخضر إلى الباب" : "Rotate mirrors until the beam turns green"
         case .memory:
-            return ar ? "تذكّر ترتيب الأضواء ثم اضغطها" : "Remember the light order, then press them"
+            return ar ? "تذكّر ترتيب الأضواء ثم أعده" : "Watch the light order, then repeat it"
         case .valves:
-            let s = cfg.valves.map(String.init).joined()
-            return ar ? "اضبط الصمامات على الأرقام: \(s)" : "Set valves to \(s)"
+            return ar ? "اضبط الصمامات: \(cfg.valves.map(String.init).joined())" : "Set valves: \(cfg.valves.map(String.init).joined())"
         case .wires:
             return ar ? "اربط كل لون بالطرف الذي يحمل نفس اللون" : "Connect each color to the matching end"
         case .symbols:
-            let s = cfg.symbols.map { symbolSet[$0] }.joined()
-            return ar ? "اضغط الرموز بالترتيب: \(s)" : "Press symbols in order: \(s)"
+            return ar ? "اضغط الرموز بالترتيب: \(cfg.symbols.map { symbolSet[$0] }.joined())" : "Press symbols in order: \(cfg.symbols.map { symbolSet[$0] }.joined())"
         case .safe:
-            let s = cfg.safeCode.map(String.init).joined()
-            return ar ? "أدر الأقراص حتى الرقم: \(s)" : "Turn dials to \(s)"
+            return ar ? "أدر الأقراص: \(cfg.safeCode.map(String.init).joined())" : "Turn dials to: \(cfg.safeCode.map(String.init).joined())"
         }
     }
 
@@ -337,8 +393,7 @@ enum LevelData {
     }
 
     static func title(_ ch: Int, _ lv: Int, ar: Bool) -> String {
-        let n = ar ? chapterNamesAr[ch] : chapterNamesEn[ch]
-        let k = kindName(config(ch, lv).kind, ar: ar)
-        return "\(n) • \(lv) • \(k)"
+        let name = ar ? chapterNamesAr[ch] : chapterNamesEn[ch]
+        return "\(name)  •  \(lv)  •  \(kindName(config(ch, lv).kind, ar: ar))"
     }
 }
