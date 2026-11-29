@@ -82,7 +82,16 @@ final class SaveData: Codable {
         }
     }
     func reset() {
-        self = SaveData()
+        gems = 200
+        completed = [:]
+        stars = [:]
+        inventory = ["hint": 3, "skip": 1, "time": 2, "map": 1]
+        features = []
+        arabic = true
+        music = true
+        sfx = true
+        sensitivity = 1.0
+        lastDaily = ""
         save()
     }
 }

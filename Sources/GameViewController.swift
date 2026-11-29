@@ -82,10 +82,10 @@ final class GameViewController: UIViewController, UIGestureRecognizerDelegate {
         scnView.allowsCameraControl = false
         view.addSubview(scnView)
         scene = SCNScene()
-        scene.background = SCNColor(UIColor(red: 0.01, green: 0.02, blue: 0.05, alpha: 1))
+        scene.background.contents = UIColor(red: 0.01, green: 0.02, blue: 0.05, alpha: 1)
         scnView.scene = scene
         let camera = SCNCamera()
-        camera.fov = 74
+        camera.fieldOfView = 74
         cameraNode.camera = camera
         cameraNode.position = SCNVector3(player.x, 1.6, player.z)
         scene.rootNode.addChildNode(cameraNode)
@@ -111,7 +111,7 @@ final class GameViewController: UIViewController, UIGestureRecognizerDelegate {
         let g = SCNBox(width: CGFloat(size.x), height: CGFloat(size.y), length: CGFloat(size.z), chamferRadius: 0.015)
         let m = SCNMaterial()
         m.diffuse.contents = color
-        m.roughness = 0.78
+        m.roughness.contents = 0.78
         if let e = emissive {
             m.emission.contents = e
             m.emission.intensity = 1.0
@@ -133,7 +133,7 @@ final class GameViewController: UIViewController, UIGestureRecognizerDelegate {
         }
         let m = SCNMaterial()
         m.diffuse.contents = color
-        m.roughness = 0.55
+        m.roughness.contents = 0.55
         m.emission.contents = UIColor.black
         g.materials = [m]
         let n = GameNode()
@@ -419,7 +419,7 @@ final class GameViewController: UIViewController, UIGestureRecognizerDelegate {
         lookPan = UIPanGestureRecognizer(target: self, action: #selector(look(_:)))
         lookPan.delegate = self
         scnView.addGestureRecognizer(lookPan)
-        joyPan = UIPanGestureRecognizer(target: self, action: #selector(move(_:)))
+        joyPan = UIPanGestureRecognizer(target: self, action: #selector(moveJoystick(_:)))
         joyPan.delegate = self
         scnView.addGestureRecognizer(joyPan)
         centerTap = UITapGestureRecognizer(target: self, action: #selector(centerTapped(_:)))
@@ -452,7 +452,7 @@ final class GameViewController: UIViewController, UIGestureRecognizerDelegate {
         pitch = max(-1.1, min(1.1, pitch - Float(t.y) * 0.0032 * s))
     }
 
-    @objc private func move(_ g: UIPanGestureRecognizer) {
+    @objc private func moveJoystick(_ g: UIPanGestureRecognizer) {
         guard !paused, overlay == nil else { return }
         let t = g.translation(in: scnView)
         let r: CGFloat = 58
@@ -479,8 +479,10 @@ final class GameViewController: UIViewController, UIGestureRecognizerDelegate {
         let f = SCNVector3(sin(yaw), 0, -cos(yaw))
         let r = SCNVector3(cos(yaw), 0, sin(yaw))
         let sp: Float = 3.2 * dt
-        player.x = max(-5.4, min(5.4, player.x + (f.x * joy.dy + r.x * joy.dx) * sp))
-        player.z = max(-4.7, min(4.7, player.z + (f.z * joy.dy + r.z * joy.dx) * sp))
+        let mx: Float = (f.x * joy.dy + r.x * joy.dx) * sp
+        let mz: Float = (f.z * joy.dy + r.z * joy.dx) * sp
+        player.x = max(-5.4, min(5.4, player.x + mx))
+        player.z = max(-4.7, min(4.7, player.z + mz))
         cameraNode.position = SCNVector3(player.x, 1.6, player.z)
         cameraNode.eulerAngles = SCNVector3(pitch, yaw, 0)
         updateFocus()

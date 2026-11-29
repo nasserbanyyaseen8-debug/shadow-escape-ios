@@ -281,9 +281,10 @@ final class LevelViewController: BaseViewController {
                 let open = GameState.shared.save.levelOpen(ch, lv)
                 let s = GameState.shared.save.starCount(ch, lv)
                 let stars = s > 0 ? String(repeating: "★", count: s) : (open ? "•" : "🔒")
+                let chapter = ch
                 let b = makeButton("\(lv)\n\(stars)", { [weak self] in
                     guard open else { return }
-                    GameState.shared.start(ch, lv)
+                    GameState.shared.start(chapter, lv)
                     self?.navigationController?.pushViewController(GameViewController(), animated: true)
                 }, height: 72)
                 b.isEnabled = open
@@ -348,8 +349,8 @@ final class ShopViewController: BaseViewController {
             ("map", GameState.shared.txt("خريطة", "Map"), GameState.shared.txt("خريطة", "Map"), 60),
         ]
         for it in items {
-            r.addArrangedSubview(makeButton("\(it.2) | 💎 \(it.4) | ×\(GameState.shared.save.item(it.0))", { [weak self] in
-                _ = GameState.shared.save.buyItem(it.0, cost: it.4)
+            r.addArrangedSubview(makeButton("\(it.2) | 💎 \(it.3) | ×\(GameState.shared.save.item(it.0))", { [weak self] in
+                _ = GameState.shared.save.buyItem(it.0, cost: it.3)
                 Sound.shared.play("pickup")
                 self?.refresh()
             }))
@@ -463,7 +464,7 @@ final class CreditsViewController: BaseViewController {
             ("جميع الحقوق محفوظة لـ ناصر بني ياسين © 2026", 21, UIColor(red: 1, green: 0.86, blue: 0.35, alpha: 1)),
             ("Native iOS • Swift • SceneKit", 18, .lightGray),
         ] {
-            v.addArrangedSubview(makeLabel(t, size: s, color: c, weight: .bold))
+            v.addArrangedSubview(makeLabel(t, size: CGFloat(s), color: c, weight: .bold))
         }
     }
 }
