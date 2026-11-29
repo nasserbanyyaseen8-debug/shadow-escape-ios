@@ -2,13 +2,13 @@ import UIKit
 import ObjectiveC
 
 enum Theme {
-    static let deep = UIColor(red: 0.035, green: 0.075, blue: 0.085, alpha: 1)
-    static let panel = UIColor(red: 0.10, green: 0.19, blue: 0.20, alpha: 0.88)
-    static let panelLight = UIColor(red: 0.16, green: 0.28, blue: 0.28, alpha: 0.92)
-    static let mint = UIColor(red: 0.56, green: 0.88, blue: 0.73, alpha: 1)
-    static let gold = UIColor(red: 0.95, green: 0.80, blue: 0.47, alpha: 1)
-    static let cream = UIColor(red: 0.94, green: 0.94, blue: 0.87, alpha: 1)
-    static let line = UIColor(red: 0.58, green: 0.86, blue: 0.75, alpha: 0.42)
+    static let deep = UIColor(red: 0.035, green: 0.055, blue: 0.060, alpha: 1)
+    static let panel = UIColor(red: 0.11, green: 0.15, blue: 0.155, alpha: 0.90)
+    static let panelLight = UIColor(red: 0.19, green: 0.24, blue: 0.24, alpha: 0.94)
+    static let mint = UIColor(red: 0.66, green: 0.85, blue: 0.76, alpha: 1)
+    static let gold = UIColor(red: 0.91, green: 0.79, blue: 0.50, alpha: 1)
+    static let cream = UIColor(red: 0.92, green: 0.92, blue: 0.86, alpha: 1)
+    static let line = UIColor(red: 0.70, green: 0.84, blue: 0.76, alpha: 0.42)
 
     static func background(in view: UIView) {
         if view.viewWithTag(900) != nil { return }
@@ -25,7 +25,7 @@ enum Theme {
         ])
         let shade = UIView()
         shade.tag = 901
-        shade.backgroundColor = UIColor.black.withAlphaComponent(0.30)
+        shade.backgroundColor = UIColor.black.withAlphaComponent(0.32)
         shade.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(shade)
         NSLayoutConstraint.activate([

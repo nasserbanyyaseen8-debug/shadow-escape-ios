@@ -89,9 +89,9 @@ final class WelcomeViewController: UIViewController {
             card.centerYAnchor.constraint(equalTo: view.centerYAnchor),
             card.widthAnchor.constraint(equalToConstant: 720),
         ])
-        let logo = makeLabel("SHADOW\nESCAPE", size: 56, color: Theme.mint, weight: .heavy)
+        let logo = makeLabel("DREAM\nESCAPE", size: 56, color: Theme.mint, weight: .heavy)
         logo.textAlignment = .center
-        let sub = makeLabel(GameState.shared.txt("غرف هروب منظور أول • 300 لغز", "First-person escape rooms • 300 puzzles"), size: 21, color: Theme.cream)
+        let sub = makeLabel(GameState.shared.txt("غرف ألغاز باللمس • 300 مرحلة", "Point-and-click puzzle rooms • 300 levels"), size: 21, color: Theme.cream)
         sub.textAlignment = .center
         let start = makeButton(GameState.shared.txt("ابدأ اللعب", "START PLAYING"), { [weak self] in
             GameState.shared.save.seenIntro = true
@@ -127,9 +127,9 @@ final class MainMenuViewController: UIViewController {
         navigationController?.isNavigationBarHidden = true
 
         let left = makeCard()
-        let logo = makeLabel("SHADOW\nESCAPE", size: 52, color: Theme.mint, weight: .heavy)
+        let logo = makeLabel("DREAM\nESCAPE", size: 52, color: Theme.mint, weight: .heavy)
         logo.textAlignment = .center
-        let sub = makeLabel(GameState.shared.txt("غرف هروب منظور أول • ألغاز وأشياء مخفية", "First-person escape rooms • puzzles & hidden objects"), size: 18, color: Theme.cream)
+        let sub = makeLabel(GameState.shared.txt("اجمع • ادمج • افتح الباب", "Collect • Combine • Open the door"), size: 18, color: Theme.cream)
         sub.textAlignment = .center
         let progress = makeLabel("\(GameState.shared.txt("المكتمل", "COMPLETED")) \(GameState.shared.save.completedCount())/300", size: 18, color: Theme.gold, weight: .bold)
         progress.textAlignment = .center
@@ -221,9 +221,7 @@ final class ChapterViewController: BaseViewController {
             row.axis = .horizontal
             row.distribution = .fillEqually
             row.spacing = 16
-            for ch in rowStart..<min(rowStart + 3, 6) {
-                row.addArrangedSubview(chapterCard(ch))
-            }
+            for ch in rowStart..<min(rowStart + 3, 6) { row.addArrangedSubview(chapterCard(ch)) }
             grid.addArrangedSubview(row)
         }
     }
@@ -410,7 +408,7 @@ final class ShopViewController: BaseViewController {
         for item in items {
             r.addArrangedSubview(makeButton("\(item.1)  •  ✦ \(item.2)  •  ×\(GameState.shared.save.item(item.0))", { [weak self] in
                 _ = GameState.shared.save.buyItem(item.0, cost: item.2)
-                Sound.shared.play("gem")
+                Sound.shared.play("pickup")
                 self?.replaceTop(with: ShopViewController())
             }, height: 54, style: .secondary))
         }
@@ -420,13 +418,13 @@ final class ShopViewController: BaseViewController {
             GameState.shared.save.save()
             self?.replaceTop(with: ShopViewController())
         }, height: 52, style: .secondary))
-        r.addArrangedSubview(makeLabel(GameState.shared.txt("الدفع التجريبي للاختبار؛ شغّل StoreKit بعد إنشاء المنتجات في App Store Connect.", "Demo mode is for testing. Turn on StoreKit after creating products in App Store Connect."), size: 14, color: Theme.cream))
+        r.addArrangedSubview(makeLabel(GameState.shared.txt("الدفع التجريبي للاختبار؛ شغّل StoreKit بعد إنشاء المنتجات.", "Demo mode for testing. Enable StoreKit after products exist."), size: 14, color: Theme.cream))
     }
 
     private func buyGem(_ p: GemProduct) {
         if GameState.shared.save.demoPayments {
             GameState.shared.save.addGems(p.gems)
-            Sound.shared.play("gem")
+            Sound.shared.play("pickup")
             replaceTop(with: ShopViewController())
             return
         }
@@ -434,7 +432,7 @@ final class ShopViewController: BaseViewController {
             let ok = await StoreManager.shared.purchase(p.id)
             if ok {
                 GameState.shared.save.addGems(p.gems)
-                Sound.shared.play("gem")
+                Sound.shared.play("pickup")
                 self.replaceTop(with: ShopViewController())
             } else {
                 self.alert(GameState.shared.txt("فشل الشراء أو أُلغي", "Purchase failed or cancelled"))
@@ -445,7 +443,7 @@ final class ShopViewController: BaseViewController {
     private func buyFeature(_ f: FeatureProduct) {
         if GameState.shared.save.demoPayments {
             GameState.shared.save.grant(f.id)
-            Sound.shared.play("gem")
+            Sound.shared.play("pickup")
             replaceTop(with: ShopViewController())
             return
         }
@@ -453,7 +451,7 @@ final class ShopViewController: BaseViewController {
             let ok = await StoreManager.shared.purchase(f.id)
             if ok {
                 GameState.shared.save.grant(f.id)
-                Sound.shared.play("gem")
+                Sound.shared.play("pickup")
                 self.replaceTop(with: ShopViewController())
             } else {
                 self.alert(GameState.shared.txt("فشل الشراء أو أُلغي", "Purchase failed or cancelled"))
@@ -468,7 +466,7 @@ final class ShopViewController: BaseViewController {
     }
 }
 
-// MARK: - Settings / info screens
+// MARK: - Settings / info
 
 final class SettingsViewController: BaseViewController {
     override init(_ title: String = GameState.shared.txt("الإعدادات", "SETTINGS")) { super.init(title) }
@@ -502,9 +500,8 @@ final class SettingsViewController: BaseViewController {
             GameState.shared.save.save()
             self?.replaceTop(with: SettingsViewController())
         }, style: .secondary))
-        v.addArrangedSubview(makeButton("\(GameState.shared.txt("الحساسية", "Look sensitivity")): \(String(format: "%.1f", GameState.shared.save.sensitivity))", { [weak self] in
-            let s = GameState.shared.save.sensitivity
-            GameState.shared.save.sensitivity = s < 1.0 ? 1.0 : (s < 1.3 ? 1.3 : 0.7)
+        v.addArrangedSubview(makeButton("\(GameState.shared.txt("فتح كل المراحل", "Unlock all levels")): \(GameState.shared.save.unlockAll ? "ON" : "OFF")", { [weak self] in
+            GameState.shared.save.unlockAll = !GameState.shared.save.unlockAll
             GameState.shared.save.save()
             self?.replaceTop(with: SettingsViewController())
         }, style: .secondary))
@@ -529,27 +526,19 @@ final class HowViewController: BaseViewController {
         tv.textColor = Theme.cream
         tv.font = UIFont.systemFont(ofSize: 17)
         tv.text = GameState.shared.arabic ? """
-١) العصا اليسرى: حرّك. اسحب النصف الأيمن: انظر حولك.
-٢) زر تفاعل أو الضغط في المنتصف: استخدم الشيء الذي تنظر إليه.
-٣) اجمع المفتاح وافتح الباب قبل انتهاء الوقت.
-٤) المفاتيح: اضغطها حتى تتطابق مع التلميح.
-٥) الرقمي: اكتب الرمز واضغط OK.
-٦) الصناديق: انقل كل صندوق إلى الطبق الذي يحمل رقمه.
-٧) المرايا: دوّرها حتى يتحول الشعاع إلى أخضر.
-٨) الذاكرة: تذكّر ترتيب الأضواء ثم أعده.
-٩) صمامات، أسلاك، رموز وخزنة: ألغاز إضافية.
-١٠) التلميح يكلف عنصر تلميح أو ٣٠ جوهرة.
+١) الأنالوج يسار الأسفل يحرّك الكاميرا داخل الغرفة.
+٢) اضغط على أي شيء لتجميعه في الجرد. اسحبه لشيء آخر لدمجه.
+٣) في الجرد: اضغط عنصر ثم عنصر ثاني لدمجهم.
+٤) اضغط العنصر المُصنّع ثم زر "استخدم" على الباب.
+٥) بعض الغرف فيها أرقام أو رموز أو أضواء؛ اتبع التلميح.
+٦) التلميح يكلف عنصر تلميح أو ٣٠ جوهرة.
 """ : """
-1) Left stick moves. Drag the right half to look around.
-2) INTERACT or tap the centre uses what you are looking at.
-3) Find the key and open the door before time runs out.
-4) Switches: match the pattern in the hint.
-5) Keypad: type the code and press OK.
-6) Crates: move each crate onto its numbered plate.
-7) Mirrors: rotate them until the beam turns green.
-8) Memory: watch the light order, then repeat it.
-9) Valves, wires, symbols and safe dials appear in later rooms.
-10) Hints cost a hint item or 30 gems.
+1) The bottom-left analog stick pans the room camera.
+2) Tap an object to collect it. Drag it onto another object to combine.
+3) In the inventory: tap one item, then another to combine them.
+4) Select the crafted item and press USE on the door.
+5) Some rooms have digits, runes or lights. Follow the hint.
+6) Hints cost a hint item or 30 gems.
 """
         tv.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(tv)
@@ -585,11 +574,12 @@ final class CreditsViewController: BaseViewController {
             v.centerYAnchor.constraint(equalTo: view.centerYAnchor),
         ])
         let entries: [(String, CGFloat, UIColor)] = [
-            ("SHADOW ESCAPE", 46, Theme.mint),
-            (GameState.shared.txt("لعبة هروب منظور أول • 300 غرفة", "First-person escape • 300 rooms"), 23, Theme.cream),
+            ("DREAM ESCAPE", 46, Theme.mint),
+            (GameState.shared.txt("ألغاز لمس • 300 غرفة", "Point-and-click puzzles • 300 rooms"), 23, Theme.cream),
+
             ("Designed & developed by Nasser", 22, Theme.cream),
             ("All rights reserved by Nasser", 22, Theme.gold),
-            ("Native iOS • Swift • SceneKit • StoreKit 2", 17, Theme.cream),
+            ("Native iOS • Swift • SpriteKit • StoreKit 2", 17, Theme.cream),
         ]
         for entry in entries {
             v.addArrangedSubview(makeLabel(entry.0, size: entry.1, color: entry.2, weight: .bold))

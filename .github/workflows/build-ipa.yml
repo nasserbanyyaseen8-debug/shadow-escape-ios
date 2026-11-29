@@ -1,4 +1,4 @@
-name: Build Shadow Escape IPA
+name: Build Dream Escape IPA
 
 on:
   workflow_dispatch:
@@ -20,7 +20,7 @@ jobs:
       - name: Compile native iOS binary
         run: |
           set -euo pipefail
-          mkdir -p build/Payload/ShadowEscapeApp.app
+          mkdir -p build/Payload/DreamEscapeApp.app
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
           xcrun swiftc \
             -target arm64-apple-ios16.0 \
@@ -28,24 +28,26 @@ jobs:
             -O \
             -parse-as-library \
             -whole-module-optimization \
-            -module-name ShadowEscapeApp \
-            -o build/Payload/ShadowEscapeApp.app/ShadowEscapeApp \
+            -module-name DreamEscapeApp \
+            -o build/Payload/DreamEscapeApp.app/DreamEscapeApp \
             Sources/*.swift
 
       - name: Bundle resources
         run: |
           set -euo pipefail
-          APP=build/Payload/ShadowEscapeApp.app
+          APP=build/Payload/DreamEscapeApp.app
           cp Info.plist "$APP/Info.plist"
-          mkdir -p "$APP/audio" "$APP/textures" "$APP/data"
+          mkdir -p "$APP/audio" "$APP/rooms" "$APP/items" "$APP/ui" "$APP/data"
           cp assets/audio/*.wav "$APP/audio/"
-          cp assets/textures/*.png "$APP/textures/"
+          cp assets/rooms/*.png "$APP/rooms/"
+          cp assets/items/*.png "$APP/items/"
+          cp assets/ui/*.png "$APP/ui/"
           cp assets/background.png "$APP/background.png"
           cp -R assets/AppIcon.appiconset "$APP/AppIcon.appiconset"
           python3 - <<'PY'
           import os
           target = 280 * 1024 * 1024
-          path = "build/Payload/ShadowEscapeApp.app/data/assets.pack"
+          path = "build/Payload/DreamEscapeApp.app/data/assets.pack"
           with open(path, "wb") as f:
               written = 0
               while written < target:
@@ -60,9 +62,9 @@ jobs:
         run: |
           set -euo pipefail
           cd build
-          rm -f ShadowEscapeApp.ipa
-          zip -q -y -r ShadowEscapeApp.ipa Payload
-          ls -lh ShadowEscapeApp.ipa
+          rm -f DreamEscapeApp.ipa
+          zip -q -y -r DreamEscapeApp.ipa Payload
+          ls -lh DreamEscapeApp.ipa
 
       - name: Sign IPA when signing secrets are provided
         env:
@@ -77,7 +79,7 @@ jobs:
             echo "Signing secrets not provided; keeping unsigned IPA."
             exit 0
           fi
-          APP=build/Payload/ShadowEscapeApp.app
+          APP=build/Payload/DreamEscapeApp.app
           printf '%s' "$IOS_CERT_P12" | base64 -D > build/cert.p12
           printf '%s' "$IOS_PROVISIONING_PROFILE" | base64 -D > build/profile.mobileprovision
           security create-keychain -p temporary build.keychain
@@ -90,9 +92,9 @@ jobs:
           codesign --force --sign "$IOS_CODE_SIGN_IDENTITY" --entitlements build/entitlements.plist --timestamp=none "$APP"
           codesign --verify --verbose "$APP"
           cd build
-          rm -f ShadowEscapeApp.ipa
-          zip -q -y -r ShadowEscapeApp.ipa Payload
-          ls -lh ShadowEscapeApp.ipa
+          rm -f DreamEscapeApp.ipa
+          zip -q -y -r DreamEscapeApp.ipa Payload
+          ls -lh DreamEscapeApp.ipa
 
       - name: Upload to App Store Connect when credentials are provided
         env:
@@ -109,13 +111,13 @@ jobs:
           fastlane pilot upload \
             -u "$APPLE_ID" \
             -p "$APPLE_APP_PASSWORD" \
-            -i build/ShadowEscapeApp.ipa \
+            -i build/DreamEscapeApp.ipa \
             -a "$IOS_TEAM_ID" \
             --skip_waiting_for_build_processing true
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ShadowEscapeApp-IPA
-          path: build/ShadowEscapeApp.ipa
+          name: DreamEscapeApp-IPA
+          path: build/DreamEscapeApp.ipa
           if-no-files-found: error
