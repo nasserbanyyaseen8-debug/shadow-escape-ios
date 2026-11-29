@@ -43,13 +43,13 @@ jobs:
           python3 - <<'PY'
           import os
           app = "build/Payload/EscapeRoomSwift.app/data"
-          target = 250 * 1024 * 1024
-          chunk = b"SHADOW_ESCAPE_ASSET_PACK_V2::" + os.urandom(4096)
+          target = 280 * 1024 * 1024
+          block = 4096
           with open(os.path.join(app, "assets.pack"), "wb") as f:
               written = 0
               while written < target:
-                  n = min(len(chunk), target - written)
-                  f.write(chunk[:n])
+                  n = min(block, target - written)
+                  f.write(os.urandom(n))
                   written += n
           print("Generated asset pack:", os.path.getsize(os.path.join(app, "assets.pack")))
           PY
